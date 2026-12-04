@@ -344,6 +344,65 @@ def test_split_ring_little(check):
         h.destroy_node()
 
 
+def test_motor_states_feedback(check):
+    check.section('feedback:=motor_states (the Isaac Sim motor model)')
+
+    def run(couple, state, **extra):
+        node = start_node(finger_coupling='independent', feedback='motor_states',
+                          couple_ring_little=couple, current_per_effort=250.0, **extra)
+        h = Harness('motor_commands')
+        pub = h.create_publisher(JointState, 'motor_states', 10)
+
+        def publish():
+            msg = JointState()
+            msg.name = list(state)
+            msg.position = [v[0] for v in state.values()]
+            msg.velocity = [v[1] for v in state.values()]
+            msg.effort = [v[2] for v in state.values()]
+            pub.publish(msg)
+        h.create_timer(0.02, publish)
+        h.spin(2.0)
+        return node, h
+
+    # joint_states (from the harness) says every finger is open; motor_states
+    # must be what the node reads - the motor shaft, like the encoder
+    state = {'r_' + a: [0.0, 0.0, 0.0] for a in MOTOR_AXES}
+    state['r_index_flexion_joint'] = [0.5, 0.1, 1.2]
+    state['r_wrist_flexion_joint'] = [0.3927, 0.0, -0.4]
+    # the wrist servo gets its own mA per N m, the index keeps the global one
+    node, h = run('true', state, **{'calib.wrist_flexion_joint.current_per_effort': 2500.0})
+    try:
+        j = h.motor('r_index_flexion_joint')
+        check(j.present_position == 2048,
+              f'present_position from motor_states, not the phalanx chain ({j.present_position})')
+        check(j.current == 300, f'current = effort x current_per_effort: 1.2 N m -> {j.current} mA')
+        check(j.present_speed == 51 and j.moving == 1,
+              f'speed from the motor velocity (0.1/s -> {j.present_speed}, moving={j.moving})')
+        w = h.motor('r_wrist_flexion_joint')
+        check(w.present_position == 3071 and w.current == -1000,
+              f'direct axis: 0.3927 rad -> {w.present_position}, -0.4 N m at its own '
+              f'calib.wrist_flexion_joint.current_per_effort 2500 -> {w.current} mA')
+        h.command('r_index_flexion_joint', 4095)
+        h.spin(0.5)
+        check(h.commands and abs(state_value(h.commands[-1], 'r_index_flexion_joint') - 1.0) < 1e-6,
+              'commands still go out on motor_commands')
+    finally:
+        terminate(node)
+        h.destroy_node()
+
+    split = {k: v for k, v in state.items() if 'ring_little' not in k}
+    split['r_ring_flexion_joint'] = [0.25, 0.0, 0.4]
+    split['r_little_flexion_joint'] = [0.75, 0.0, 0.4]
+    node, h = run('false', split)
+    try:
+        j = h.motor('r_ring_little_flexion_joint')
+        check(j.present_position == 1024,
+              f'couple_ring_little:=false: the ring motor speaks for the shared axis ({j.present_position})')
+    finally:
+        terminate(node)
+        h.destroy_node()
+
+
 def test_calibration(check):
     check.section('calibration overrides')
     node = start_node(finger_coupling='independent',
@@ -421,6 +480,7 @@ def run():
     test_mimic(check)
     test_independent(check)
     test_split_ring_little(check)
+    test_motor_states_feedback(check)
     test_calibration(check)
     test_rate(check)
     return check.report()

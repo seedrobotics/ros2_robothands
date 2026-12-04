@@ -146,9 +146,24 @@ xacro urdf/rh8d.urdf.xacro side:=right use_ros2_control:=false > urdf/rh8d_right
 And run `test/validate_urdf.sh` (or `colcon test`) — it checks every
 side × coupling × gazebo combination with check_urdf.
 
-## Isaac Sim (untested)
+## Isaac Sim
 
-Import the plain URDFs. `mimic` mode relies on the importer mapping `<mimic>`
-tags to PhysX mimic constraints (Isaac ≥ 4.x — verify against your version);
-`independent` mode is the base for PhysX tendon setups and works with the
-coupling node unchanged.
+`seed_rh8d_isaac` simulates the hand in Isaac Sim 6.x from the
+`independent` model, with the fingers tendon-driven (see its README). When
+embedding the hand in your own Isaac scene, the same notes apply:
+
+- **Give `base_link` mass** (or mount the hand on a massive parent). A
+  massless root is no rigid body, and `wrist_rotation_joint` then hangs off
+  the world outside the articulation - no DOF, floating root.
+- Use **PhysX**, not Newton (Isaac 6 may auto-switch to Newton), and turn off
+  `/physics/updateToUsd` unless you need USD poses: writing them back costs
+  ~1.3 ms per step, five times the hand's simulation.
+- The palm is concave and dynamic, so it needs a convex decomposition; the
+  default one (10 % error) fills the cup in. See `palm_decomposition` in
+  `seed_rh8d_isaac/config/rh8d_isaac.yaml`.
+- PhysX fixed tendons do not put one common tension on every joint, so they
+  do not wrap like a tendon finger; `seed_rh8d_isaac` applies the tendon
+  explicitly instead.
+- `right_palm_collision.stl` and `forearm_collision.stl` are in metres but
+  referenced with `scale="0.001"` (inherited from the NICOL URDF): the right
+  palm's collision mesh is ~0.1 mm, here and in Gazebo.

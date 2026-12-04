@@ -7,27 +7,27 @@
   ros_type_name: rosgraph_msgs/msg/Clock
   direction: GZ_TO_ROS
 - gz_topic_name: rh8d/left/fingertip/thumb/wrench
-  ros_topic_name: /rh8d/left/fingertip/thumb/wrench
+  ros_topic_name: /rh8d/left/fingertip/thumb/wrench_raw
   gz_type_name: gz.msgs.Wrench
   ros_type_name: geometry_msgs/msg/WrenchStamped
   direction: GZ_TO_ROS
 - gz_topic_name: rh8d/left/fingertip/index/wrench
-  ros_topic_name: /rh8d/left/fingertip/index/wrench
+  ros_topic_name: /rh8d/left/fingertip/index/wrench_raw
   gz_type_name: gz.msgs.Wrench
   ros_type_name: geometry_msgs/msg/WrenchStamped
   direction: GZ_TO_ROS
 - gz_topic_name: rh8d/left/fingertip/middle/wrench
-  ros_topic_name: /rh8d/left/fingertip/middle/wrench
+  ros_topic_name: /rh8d/left/fingertip/middle/wrench_raw
   gz_type_name: gz.msgs.Wrench
   ros_type_name: geometry_msgs/msg/WrenchStamped
   direction: GZ_TO_ROS
 - gz_topic_name: rh8d/left/fingertip/ring/wrench
-  ros_topic_name: /rh8d/left/fingertip/ring/wrench
+  ros_topic_name: /rh8d/left/fingertip/ring/wrench_raw
   gz_type_name: gz.msgs.Wrench
   ros_type_name: geometry_msgs/msg/WrenchStamped
   direction: GZ_TO_ROS
 - gz_topic_name: rh8d/left/fingertip/little/wrench
-  ros_topic_name: /rh8d/left/fingertip/little/wrench
+  ros_topic_name: /rh8d/left/fingertip/little/wrench_raw
   gz_type_name: gz.msgs.Wrench
   ros_type_name: geometry_msgs/msg/WrenchStamped
   direction: GZ_TO_ROS

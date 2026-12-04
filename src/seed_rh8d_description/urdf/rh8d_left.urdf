@@ -21,6 +21,10 @@
     <child link="l_forearm"/>
     <axis xyz="0 0 1"/>
     <limit effort="10" lower="-1.5707963267948966" upper="1.5707963267948966" velocity="6"/>
+    <!-- Without damping a large step command overshoots into the joint
+           limit, where dartsim pins the joint permanently (the other two
+           wrist axes have carried damping="1" from the start). -->
+    <dynamics damping="1" friction="0.0"/>
   </joint>
   <link name="l_forearm">
     <inertial>
@@ -150,9 +154,9 @@
   </joint>
   <link name="l_thumb_proximal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.011 0"/>
-      <mass value="0.03767300"/>
-      <inertia ixx="2.03e-06" ixy="0.0" ixz="0.0" iyy="1.03e-06" iyz="0.0" izz="2.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0092 0"/>
+      <mass value="0.00441372"/>
+      <inertia ixx="4.31e-07" ixy="0.0" ixz="0.0" iyy="1.53e-07" iyz="0.0" izz="4.07e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -161,6 +165,16 @@
       </geometry>
       <material name="rh8d_black"/>
     </visual>
+    <!-- Slimmer than thumb_medial's, and kept to the distal half of the
+           link: the thumb mount is calibrated per side rather than mirrored,
+           so a volume sized like the medial one clears the palm on the right
+           and sits inside it on the left, jamming the abduction axis. -->
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.015 0"/>
+      <geometry>
+        <cylinder length="0.010" radius="0.0050"/>
+      </geometry>
+    </collision>
   </link>
   <joint name="l_thumb_medial_joint" type="revolute">
     <origin rpy="0 0 0" xyz="0 -0.0215859928 0"/>
@@ -173,9 +187,9 @@
   </joint>
   <link name="l_thumb_medial">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.011 0"/>
-      <mass value="0.03767300"/>
-      <inertia ixx="2.03e-06" ixy="0.0" ixz="0.0" iyy="1.03e-06" iyz="0.0" izz="2.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0092 0"/>
+      <mass value="0.00441372"/>
+      <inertia ixx="4.31e-07" ixy="0.0" ixz="0.0" iyy="1.53e-07" iyz="0.0" izz="4.07e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -209,8 +223,8 @@
   <link name="l_thumb_distal">
     <inertial>
       <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-      <mass value="0.01349695"/>
-      <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+      <mass value="0.0050"/>
+      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -261,9 +275,9 @@
   </joint>
   <link name="l_index_proximal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0459655"/>
-      <inertia ixx="3.03e-06" ixy="0.0" ixz="0.0" iyy="1.27e-06" iyz="0.0" izz="3.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -296,9 +310,9 @@
   </joint>
   <link name="l_index_medial">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0259655"/>
-      <inertia ixx="1.71e-06" ixy="0.0" ixz="0.0" iyy="7.1e-07" iyz="0.0" izz="1.71e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -332,8 +346,8 @@
   <link name="l_index_distal">
     <inertial>
       <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-      <mass value="0.01349695"/>
-      <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+      <mass value="0.0050"/>
+      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -384,9 +398,9 @@
   </joint>
   <link name="l_middle_proximal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0459655"/>
-      <inertia ixx="3.03e-06" ixy="0.0" ixz="0.0" iyy="1.27e-06" iyz="0.0" izz="3.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -419,9 +433,9 @@
   </joint>
   <link name="l_middle_medial">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0259655"/>
-      <inertia ixx="1.71e-06" ixy="0.0" ixz="0.0" iyy="7.1e-07" iyz="0.0" izz="1.71e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -455,8 +469,8 @@
   <link name="l_middle_distal">
     <inertial>
       <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-      <mass value="0.01349695"/>
-      <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+      <mass value="0.0050"/>
+      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -507,9 +521,9 @@
   </joint>
   <link name="l_ring_proximal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0459655"/>
-      <inertia ixx="3.03e-06" ixy="0.0" ixz="0.0" iyy="1.27e-06" iyz="0.0" izz="3.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -542,9 +556,9 @@
   </joint>
   <link name="l_ring_medial">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0259655"/>
-      <inertia ixx="1.71e-06" ixy="0.0" ixz="0.0" iyy="7.1e-07" iyz="0.0" izz="1.71e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -578,8 +592,8 @@
   <link name="l_ring_distal">
     <inertial>
       <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-      <mass value="0.01349695"/>
-      <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+      <mass value="0.0050"/>
+      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -631,9 +645,9 @@
   </joint>
   <link name="l_little_proximal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0459655"/>
-      <inertia ixx="3.03e-06" ixy="0.0" ixz="0.0" iyy="1.27e-06" iyz="0.0" izz="3.03e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -666,9 +680,9 @@
   </joint>
   <link name="l_little_medial">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.0125 0"/>
-      <mass value="0.0259655"/>
-      <inertia ixx="1.71e-06" ixy="0.0" ixz="0.0" iyy="7.1e-07" iyz="0.0" izz="1.71e-06"/>
+      <origin rpy="0 0 0" xyz="0 -0.0114 0"/>
+      <mass value="0.00525864"/>
+      <inertia ixx="5.63e-07" ixy="0.0" ixz="0.0" iyy="1.85e-07" iyz="0.0" izz="5.34e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -702,8 +716,8 @@
   <link name="l_little_distal">
     <inertial>
       <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-      <mass value="0.01349695"/>
-      <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+      <mass value="0.0050"/>
+      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>

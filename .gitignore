@@ -73,3 +73,5 @@ Thumbs.db
 src/seed_hand_driver/scripts/aruco_multicam_pose_ros2.py
 src/seed_hand_driver/scripts/aruco_wrist_pose.py
 src/seed_hand_driver/scripts/glove_ros2_node.py
+
+*.etli

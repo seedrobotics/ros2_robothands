@@ -11,6 +11,8 @@ install(
 install(
   PROGRAMS
     scripts/palm_ir_adapter.py
+    scripts/fingertip_wrench_adapter.py
+    scripts/sensor_interface.py
     scripts/joint_gui_to_trajectory.py
     scripts/driver_interface.py
   DESTINATION lib/${PROJECT_NAME}
@@ -20,7 +22,8 @@ if(BUILD_TESTING)
   find_package(ament_cmake_test REQUIRED)
 
   # Tests that need neither Gazebo nor hardware.
-  foreach(test_name driver_interface interface_parity launch_files)
+  foreach(test_name driver_interface interface_parity launch_files fingertip_wrench_adapter
+                    sensor_interface)
     ament_add_test(${test_name}
       COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/test_${test_name}.py"
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"

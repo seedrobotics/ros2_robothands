@@ -2,7 +2,7 @@
 
 ROS 2 packages for the [Seed Robotics](https://www.seedrobotics.com) RH8D
 dexterous hands: hardware driver, in-hand FTS sensors, URDF description, and
-Gazebo simulation.
+Gazebo and Isaac Sim simulations.
 
 Tested with ROS 2 Jazzy on Ubuntu 24.04.
 
@@ -19,11 +19,13 @@ Tested with ROS 2 Jazzy on Ubuntu 24.04.
 | `ros2_sensor_pkg` | Driver for the in-hand FTS pressure sensors (git submodule, also usable standalone) |
 | `seed_rh8d_description` | URDF/xacro model of the RH8D (left and right), meshes, RViz visualization |
 | `seed_rh8d_gazebo` | Gazebo (gz-sim) simulation: world, ros2_control configs, sim helper nodes |
+| `seed_rh8d_isaac` | Isaac Sim simulation: tendon-driven underactuated fingers, fingertip 3D force sensors, same ROS interface |
 | `dynamixel_sdk` | Bundled ROBOTIS Dynamixel SDK Python bindings (the apt package is C++ only) |
 | `rokoko_glove_control` | Teleoperation from a Rokoko Smartglove: reads the hand solver, publishes `motor_commands` |
 
-`seed_rh8d_description`, `seed_rh8d_gazebo` and `rokoko_glove_control` have
-their own READMEs with model, simulation and glove details.
+`seed_rh8d_description`, `seed_rh8d_gazebo`, `seed_rh8d_isaac` and
+`rokoko_glove_control` have their own READMEs with model, simulation and
+glove details.
 
 ## Installation
 
@@ -38,8 +40,10 @@ colcon build --symlink-install
 source install/setup.bash                          # repeat in every new terminal
 ```
 
-For simulation you additionally need `ros-jazzy-ros-gz` and
+For the Gazebo simulation you additionally need `ros-jazzy-ros-gz` and
 `ros-jazzy-gz-ros2-control` (kept out of the hard dependencies on purpose).
+The Isaac Sim simulation needs an Isaac Sim 6.x install (not a ROS package);
+point `ISAAC_SIM_DIR` at it, or install it to `~/isaacsim`.
 
 ### Serial port setup
 
@@ -114,7 +118,17 @@ ros2 launch seed_rh8d_description display.launch.py side:=right
 
 # Gazebo physics simulation with ros2_control
 ros2 launch seed_rh8d_gazebo gazebo.launch.py side:=right
+
+# Isaac Sim: tendon-driven fingers solved by the physics, fingertip forces
+ros2 launch seed_rh8d_isaac isaac.launch.py side:=right
 ```
+
+The two simulators serve different purposes. Gazebo commands every phalanx
+joint (directly in `mimic` mode, through the tendon coupling node in
+`independent` mode). Isaac Sim takes only the 8 motor commands and lets a
+tendon model in the physics decide how each finger closes and wraps, with
+motor load and fingertip contact forces as outputs — see
+[src/seed_rh8d_isaac/README.md](src/seed_rh8d_isaac/README.md).
 
 See [src/seed_rh8d_description/README.md](src/seed_rh8d_description/README.md)
 for xacro arguments, finger-coupling modes, and how to mount the hand on a
@@ -241,7 +255,9 @@ code, run against Gazebo unchanged. Both nodes read the same
 `calib.<axis>.tick_min` / `tick_max` parameters, so one calibration serves
 both. See
 [src/seed_rh8d_gazebo/README.md](src/seed_rh8d_gazebo/README.md#driver-native-interface)
-for what is faithful and what is modelled.
+for what is faithful and what is modelled. `isaac.launch.py` starts the same
+node against Isaac Sim, reading the simulated motors directly
+(`feedback:=motor_states`), so there `current` is the motor's tendon load.
 
 ## Examples
 
@@ -258,7 +274,7 @@ the left hand):
 
 ```bash
 colcon test --packages-select \
-    seed_rh8d_description seed_rh8d_gazebo seed_hand_bringup \
+    seed_rh8d_description seed_rh8d_gazebo seed_rh8d_isaac seed_hand_bringup \
     rokoko_glove_control
 colcon test-result --all --verbose
 ```
@@ -275,12 +291,12 @@ synthetic poses, and every launch file resolved across its argument
 combinations. It takes about 90 s and starts the real
 nodes as subprocesses — nothing is mocked.
 
-The Gazebo integration tests drive the physics simulation and take minutes
-each, so they are opt-in:
+The Gazebo and Isaac Sim integration tests drive the physics simulation and
+take minutes each, so they are opt-in:
 
 ```bash
-colcon build --cmake-args -DSEED_SIM_TESTS=ON
-colcon test --packages-select seed_rh8d_gazebo
+colcon build --cmake-args -DSEED_SIM_TESTS=ON -DSEED_ISAAC_TESTS=ON
+colcon test --packages-select seed_rh8d_gazebo seed_rh8d_isaac
 ```
 
 Each test also runs on its own, which is the quickest way to reproduce a

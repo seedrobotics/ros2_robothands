@@ -1,0 +1,21 @@
+# A static ball on the palm IR ray, 38 mm from the sensor - something for
+# seed_hand_driver's user_sample_7 (grab) to close on, the same setup the
+# Gazebo user-sample test spawns:
+#
+#   ros2 launch seed_rh8d_isaac isaac.launch.py side:=right \
+#       objects:=$(ros2 pkg prefix --share seed_rh8d_isaac)/config/objects_grab_ball.yaml
+#   python3 src/seed_hand_driver/user_samples/user_sample_7_RH8D_R_grab_object.py
+#
+# Fields per object:
+#   shape     sphere | box | cylinder
+#   pos       [x, y, z] in m, world frame (hand base at the origin, forearm
+#             along +z, palm facing -y)
+#   radius    sphere / cylinder;  size: [x, y, z] for a box;  height + axis
+#             (X|Y|Z) for a cylinder
+#   mass      kg; 0 or absent = static (fixed in place)
+#   friction  default 1.0
+#   color     [r, g, b] 0..1
+objects:
+  - shape: sphere
+    pos: [0.0, -0.038, 0.229]
+    radius: 0.025

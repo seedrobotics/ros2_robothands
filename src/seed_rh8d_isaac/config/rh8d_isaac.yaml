@@ -1,0 +1,78 @@
+# RH8D Isaac Sim parameters (isaac.launch.py config:=...).
+#
+# Every key is optional: anything left out takes the default in
+# isaac/rh8d_model.py (DEFAULTS). Values are SI throughout (rad, N m), currents mA.
+# Motor torque, speed and current come from the Hitec datasheets (fingers
+# and thumb HS-5087MH, wrist HS-7245MH, at 7.4 V) with a transmission ratio
+# of 1 assumed until the CAD gives the real moment arms and linkages. The
+# rest is NOT HARDWARE-CALIBRATED: tendon geometry, spring preloads and the
+# finger motor speed are plausible starting values, chosen so the fingers
+# close proximal -> medial -> distal and the user samples' 300 mA grab
+# threshold separates free motion from a blocked finger.
+
+physics:
+  hz: 1000                 # the tendon force is applied explicitly - see 'tendon'
+  position_iterations: 32
+  velocity_iterations: 4
+  armature: 1.0e-4         # kg m^2 per phalanx DOF (reflected motor/tendon inertia)
+
+# One pull-only tendon per finger over its three phalanx joints. Tension
+#   T = stiffness * (r - L) + damping * (dr/dt - dL/dt)   while taut, else 0
+# with L = sum gearing_i * (q_i - lower_i), r = tendon reeled in by the motor;
+# every joint of the finger gets gearing_i * T.
+# Stability (explicit, one physics step late):
+#   damping > stiffness / hz / 2   and   damping * 3 / armature / hz < ~1
+tendon:
+  stiffness: 20.0          # N m / rad: tendon + servo compliance
+  damping: 0.02            # N m s / rad
+  gearing: [1.0, 1.0, 1.0] # relative moment arms proximal / medial / distal
+
+# The finger motors (HS-5087MH): speed-limited position servos with a torque
+# limit. Current = load * stall_current / stall_tension.
+flexion_motor:
+  max_speed: 2.0           # closure / s - NOT datasheet: needs the servo rotation per closure
+  stall_tension: 0.42      # N m at the joint: 4.3 kg cm stall, ratio 1 assumed
+  stall_current: 1750      # mA
+
+# Preloaded return springs on every phalanx joint (per segment proximal /
+# medial / distal). A joint leaves its open stop once the tendon torque
+# exceeds its preload - staggered preloads give the closing order. Scaled so
+# a closed finger loads its motor ~10 % of stall (~180 mA): free-air closing
+# stays under the 300 mA grab threshold, as on the hand. Damping keeps each
+# joint's damping ratio (scale it with sqrt(stiffness), not stiffness - too
+# little lets open fingers swing when the wrist moves).
+springs:
+  fingers:
+    stiffness: [0.01, 0.01, 0.01]         # N m / rad
+    preload: [0.008, 0.020, 0.032]        # N m at the open stop
+    damping: [0.0052, 0.0026, 0.0013]     # N m s / rad
+  thumb:
+    stiffness: [0.01, 0.01, 0.01]
+    preload: [0.008, 0.020, 0.032]
+    damping: [0.0052, 0.0026, 0.0013]
+
+# Wrist (HS-7245MH: 6.4 kg cm = 0.63 N m, 0.11 s/60 deg = 9.5 rad/s, 1600 mA
+# stall) and thumb abduction (assumed HS-5087MH: 0.42 N m, 8.1 rad/s,
+# 1750 mA): position servos on one joint each, ratio 1 assumed.
+# stiffness / damping are the drive's position loop; current = load *
+# stall_current / max_effort.
+servos:
+  wrist_rotation_joint:  {stiffness: 100.0, damping: 4.0, max_effort: 0.63, max_speed: 9.5, stall_current: 1600}
+  wrist_adduction_joint: {stiffness: 100.0, damping: 4.0, max_effort: 0.63, max_speed: 9.5, stall_current: 1600}
+  wrist_flexion_joint:   {stiffness: 100.0, damping: 4.0, max_effort: 0.63, max_speed: 9.5, stall_current: 1600}
+  thumb_adduction_joint: {stiffness: 6.0,  damping: 0.15, max_effort: 0.42, max_speed: 8.1, stall_current: 1750}
+
+contact:
+  friction_links: 1.2
+  friction_pads: 1.5       # rubber sensor pads
+  rest_offset: 0.0
+  contact_offset: 0.002
+
+palm_ir:
+  min_range: 0.003         # m, as the real sensor (3..254 mm)
+  max_range: 0.254
+  no_echo: 0.255           # reported when nothing is in range, like the hardware
+
+# Scene objects (also: isaac.launch.py objects:=<file>). See
+# objects_grab_ball.yaml for the format.
+objects: []

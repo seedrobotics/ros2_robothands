@@ -36,6 +36,19 @@ Output to the simulation (parameter 'output')
 target_speed is honoured by rate-limiting the command internally, the way the
 servo's profile velocity does; a single trajectory point cannot carry a
 per-joint speed.
+
+Feedback (parameter 'feedback')
+  joint_states    (default) present position from the phalanx chain on
+                  joint_states, current from the tracking-error model -
+                  for Gazebo, whose position-controlled joints have no
+                  usable load signal.
+  motor_states    present position, speed and load straight from the
+                  simulated motors on motor_states (aligned units, effort in
+                  N m) - for seed_rh8d_isaac, which models the motors. A
+                  flexion motor then reports its shaft like the real
+                  encoder (a finger pushed closed by an object does not move
+                  it), and current = effort * current_per_effort (per axis:
+                  calib.<axis>.current_per_effort, default the global one).
 """
 import time
 
@@ -100,6 +113,7 @@ class _Motor:
         self.rate = 0.0                # units/s, 0 = as fast as the sim allows
         self.target_speed_raw = 0
         self.stiffness = DEFAULT_STIFFNESS
+        self.ma_per_effort = 0.0       # feedback:=motor_states: mA per N m of load
         self.time_last_clear = None
         self.time_last_stiffness = None
 
@@ -156,12 +170,20 @@ class DriverInterface(Node):
         self.moving_threshold = int(
             self.declare_parameter('moving_threshold', 3).value)
         self.no_echo_ir = int(self.declare_parameter('no_echo_ir', 255).value)
+        self.feedback = self.declare_parameter('feedback', 'joint_states').value
+        if self.feedback not in ('joint_states', 'motor_states'):
+            raise ValueError(f'feedback must be joint_states or motor_states, '
+                             f'not "{self.feedback}"')
+        # mA per N m of motor load (feedback:=motor_states only)
+        self.ma_per_effort = float(
+            self.declare_parameter('current_per_effort', 250.0).value)
 
         self._build_motors(base_id)
         self._setup_interfaces(traj_topic)
 
         self.meas = {}
         self.vel = {}
+        self.motor_meas = {}   # feedback:=motor_states: name -> (pos, vel, effort)
         self.palm_ir = self.no_echo_ir
         self.last_tick = None
         self._warned_stiffness = False
@@ -170,7 +192,8 @@ class DriverInterface(Node):
         self.get_logger().info(
             f'driver interface up: {len(self.motors)} motor axes, '
             f'topic_prefix="{self.tp}", joint_prefix="{self.jp}", '
-            f'{self.frequency:.0f} Hz, output={self.output} '
+            f'{self.frequency:.0f} Hz, output={self.output}, '
+            f'feedback={self.feedback} '
             '(tick calibration defaults are NOT hardware-verified)')
 
     # ── Motor table ──────────────────────────────────────────────────────────
@@ -192,6 +215,9 @@ class DriverInterface(Node):
             self.motors.append(_Motor(self.jp + axis, axis,
                                       base_id + BUS_ORDER.index(axis),
                                       0.0, 1.0, ticks(axis), False))
+        for mo in self.motors:      # the wrist and finger servos differ
+            mo.ma_per_effort = float(self.declare_parameter(
+                f'calib.{mo.key}.current_per_effort', self.ma_per_effort).value)
         self.by_name = {mo.name: mo for mo in self.motors}
         self.by_id = {mo.bus_id: mo for mo in self.motors}
 
@@ -237,7 +263,10 @@ class DriverInterface(Node):
                                  self.on_clear_error, 10)
         self.create_subscription(SetShutdownCond, tp + 'shutdown_condition',
                                  self.on_shutdown, 10)
-        self.create_subscription(JointState, 'joint_states', self.on_joint_states, 50)
+        if self.feedback == 'motor_states':
+            self.create_subscription(JointState, 'motor_states', self.on_motor_states, 50)
+        else:
+            self.create_subscription(JointState, 'joint_states', self.on_joint_states, 50)
         self.create_subscription(Range, 'palm_ir/range', self.on_palm_ir, 10)
 
         if self.output == 'motor_commands':
@@ -252,11 +281,30 @@ class DriverInterface(Node):
         if msg.velocity:
             self.vel.update(zip(msg.name, msg.velocity))
 
+    def on_motor_states(self, msg):
+        for i, name in enumerate(msg.name):
+            self.motor_meas[name] = (
+                msg.position[i] if i < len(msg.position) else None,
+                msg.velocity[i] if i < len(msg.velocity) else 0.0,
+                msg.effort[i] if i < len(msg.effort) else None)
+
+    def _motor_feedback(self, motor):
+        entry = self.motor_meas.get(motor.name)
+        if entry is None and 'ring_little' in motor.key:
+            # couple_ring_little:=false splits the spool; the ring speaks for it
+            entry = self.motor_meas.get(motor.name.replace('ring_little', 'ring'))
+        return entry
+
     def on_palm_ir(self, msg):
         self.palm_ir = int(clamp(round(msg.range * 1000.0), 0, 65535))
 
     def measured(self, motor):
         """Present value in the motor's aligned unit, or None if unknown."""
+        if self.feedback == 'motor_states':
+            entry = self._motor_feedback(motor)
+            if entry is None or entry[0] is None:
+                return None
+            return clamp(entry[0], motor.unit_min, motor.unit_max)
         if motor.direct:
             return self.meas.get(motor.name)
         joints, travel = self.chain[motor.name]
@@ -266,6 +314,9 @@ class DriverInterface(Node):
         return clamp(sum(seen) / travel, 0.0, 1.0)
 
     def measured_rate(self, motor):
+        if self.feedback == 'motor_states':
+            entry = self._motor_feedback(motor)
+            return entry[1] if entry is not None else 0.0
         if motor.direct:
             return self.vel.get(motor.name, 0.0)
         joints, travel = self.chain[motor.name]
@@ -436,7 +487,11 @@ class DriverInterface(Node):
             lj.temperature = self.temperature
             lj.hw_error_condition = 0
             current = 0
-            if mo.cmd is not None and measured is not None:
+            load = (self._motor_feedback(mo) or (None, None, None))[2] \
+                if self.feedback == 'motor_states' else None
+            if load is not None:
+                current = int(clamp(load * mo.ma_per_effort, -32768, 32767))
+            elif mo.cmd is not None and measured is not None:
                 current = int(clamp(
                     (mo.fraction(mo.cmd) - mo.fraction(measured))
                     * self.ma_per_error, -32768, 32767))

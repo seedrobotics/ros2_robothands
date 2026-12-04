@@ -21,6 +21,16 @@
        keeps the rest pose strictly inside the range. -->
   <xacro:property name="phalanx_lower"     value="-0.05"/>
 
+  <!-- Phalanx masses and inertias come from Seed's CAD export of the RH8D
+       (RH8DR.urdf: 5.26 g finger proximal / medial, 4.41 g thumb
+       phalanges, 6.51 g distal including the sensor - split here into the
+       distal link and the 1.5 g fingertip pad link). The masses match the
+       meshes' volumes at plastic density (~1.15 g/cm3); the NICOL values
+       used before were 5-9x heavier. Inertias are the CAD tensors' diagonals,
+       rotated into these frames (CAD x, y, z -> -z, -x, y); centres of
+       mass are the meshes' centroids along the chain (the CAD frames sit
+       on one face of the hinge, which only shifts the COM along the joint
+       axis). -->
   <xacro:macro name="rh8d_phalanx_link" params="name mass com_y ixx iyy izz cyl_len cyl_rad cyl_y sph_y">
     <link name="${name}">
       <inertial>
@@ -54,8 +64,8 @@
     <link name="${name}">
       <inertial>
         <origin rpy="0 0 0" xyz="0 -0.010 0"/>
-        <mass value="0.01349695"/>
-        <inertia ixx="6.4e-07" ixy="0.0" ixz="0.0" iyy="3.8e-07" iyz="0.0" izz="6.4e-07"/>
+        <mass value="0.0050"/>
+        <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -129,8 +139,8 @@
         <mimic joint="${leader}" multiplier="1.0" offset="0.0"/>
       </xacro:if>
     </joint>
-    <xacro:rh8d_phalanx_link name="${prefix}${finger}_proximal" mass="0.04596550" com_y="-0.0125"
-                             ixx="3.03e-06" iyy="1.27e-06" izz="3.03e-06"
+    <xacro:rh8d_phalanx_link name="${prefix}${finger}_proximal" mass="0.00525864" com_y="-0.0114"
+                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"
                              cyl_len="0.0162" cyl_rad="0.008" cyl_y="-0.0115" sph_y="-0.0036"/>
 
     <joint name="${prefix}${finger}_medial_joint" type="revolute">
@@ -144,8 +154,8 @@
         <mimic joint="${mimic_base}" multiplier="${finger_med_mult}" offset="0.0"/>
       </xacro:if>
     </joint>
-    <xacro:rh8d_phalanx_link name="${prefix}${finger}_medial" mass="0.02596550" com_y="-0.0125"
-                             ixx="1.71e-06" iyy="7.1e-07" izz="1.71e-06"
+    <xacro:rh8d_phalanx_link name="${prefix}${finger}_medial" mass="0.00525864" com_y="-0.0114"
+                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"
                              cyl_len="0.0162" cyl_rad="0.008" cyl_y="-0.0115" sph_y="-0.0036"/>
 
     <joint name="${prefix}${finger}_distal_joint" type="revolute">
@@ -211,9 +221,9 @@
     </joint>
     <link name="${prefix}thumb_proximal">
       <inertial>
-        <origin rpy="0 0 0" xyz="0 -0.011 0"/>
-        <mass value="0.03767300"/>
-        <inertia ixx="2.03e-06" ixy="0.0" ixz="0.0" iyy="1.03e-06" iyz="0.0" izz="2.03e-06"/>
+        <origin rpy="0 0 0" xyz="0 -0.0092 0"/>
+        <mass value="0.00441372"/>
+        <inertia ixx="4.31e-07" ixy="0.0" ixz="0.0" iyy="1.53e-07" iyz="0.0" izz="4.07e-07"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -247,9 +257,9 @@
     </joint>
     <link name="${prefix}thumb_medial">
       <inertial>
-        <origin rpy="0 0 0" xyz="0 -0.011 0"/>
-        <mass value="0.03767300"/>
-        <inertia ixx="2.03e-06" ixy="0.0" ixz="0.0" iyy="1.03e-06" iyz="0.0" izz="2.03e-06"/>
+        <origin rpy="0 0 0" xyz="0 -0.0092 0"/>
+        <mass value="0.00441372"/>
+        <inertia ixx="4.31e-07" ixy="0.0" ixz="0.0" iyy="1.53e-07" iyz="0.0" izz="4.07e-07"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>

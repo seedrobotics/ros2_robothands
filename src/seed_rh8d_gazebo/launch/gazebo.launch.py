@@ -96,6 +96,11 @@ def generate_launch_description():
                          ('range', ['/rh8d/', side, '/palm_ir/range'])],
              parameters=[{'use_sim_time': True}]),
 
+        # Real-sensor units for the fingertip forces: the bridged gz readings
+        # (N, .../wrench_raw) as mN on .../wrench and .../wrench_display.
+        Node(package='seed_rh8d_gazebo', executable='fingertip_wrench_adapter.py',
+             parameters=[{'side': side, 'use_sim_time': True}]),
+
         # Tendon coupling controller: maps the 8 motor axes onto the 19
         # independent joints with sequential engagement (and optional
         # contact-adaptive wrap). Only meaningful in independent mode.

@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>seed_rh8d_isaac</name>
+  <version>0.1.0</version>
+  <description>
+    Isaac Sim simulation of the Seed Robotics RH8D hand with tendon-driven,
+    underactuated fingers and fingertip 3D force sensors, behind the same
+    ROS 2 interface as the real hand and the Gazebo simulation. Isaac Sim
+    itself is not a ROS package: point isaac_sim_dir (or ISAAC_SIM_DIR) at
+    the install.
+  </description>
+  <maintainer email="marco@seedrobotics.com">Marco</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>seed_rh8d_description</exec_depend>
+  <!-- driver_interface.py: the driver's native tick topics on top of the sim -->
+  <exec_depend>seed_rh8d_gazebo</exec_depend>
+  <exec_depend>seed_hand_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <test_depend>ament_cmake_test</test_depend>
+  <test_depend>seed_hand_driver</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

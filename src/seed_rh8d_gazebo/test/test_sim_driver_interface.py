@@ -91,6 +91,12 @@ def run():
             check(p.range is not None, 'palm_ir_adapter publishes a Range')
             check(len(p.wrenches) == 5,
                   f'{len(p.wrenches)}/5 fingertip wrench topics bridged')
+            check(all(w.header.frame_id == f'{p.jp}{f}_fingertip' for f, w in p.wrenches.items()),
+                  'fingertip wrenches stamped in the fingertip frames '
+                  f'({sorted({w.header.frame_id for w in p.wrenches.values()})})')
+            check.info('free-air fingertip readings (mN, the pad weight): ' + ', '.join(
+                f'{f} ({w.wrench.force.x:.0f}, {w.wrench.force.y:.0f}, {w.wrench.force.z:.0f})'
+                for f, w in p.wrenches.items()))
 
             check.section('closing a finger from ticks')
             before = p.joint('index_proximal_joint')

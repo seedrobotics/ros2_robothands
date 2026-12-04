@@ -1,0 +1,12 @@
+# Scene for scripts/rh8d_demo.py (demo.launch.py loads it).
+#
+# A static ball where the palm faces when the wrist flexes forward: with the
+# wrist straight the palm IR ray passes over it (nothing in range) and the
+# fingers move freely; tilting the wrist ~0.4 rad brings it in front of the
+# palm, close enough to touch and grasp. Works for both sides (x = 0).
+# Format: see objects_grab_ball.yaml.
+objects:
+  - shape: sphere
+    pos: [0.0, -0.063, 0.195]
+    radius: 0.03
+    color: [0.85, 0.35, 0.1]

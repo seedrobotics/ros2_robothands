@@ -45,7 +45,14 @@ controller automatically.
 - **Fingertip 3D force sensors**: one `force_torque` sensor per fingertip pad
   joint, publishing on gz topics `rh8d/<side>/fingertip/<finger>/wrench`
   (x = normal force — the pad's thickness axis in the fingertip frame —
-  y/z = shear; verified against the real sensors).
+  y/z = shear; verified against the real sensors). The bridge puts them on
+  `/rh8d/<side>/fingertip/<finger>/wrench_raw` in N;
+  `fingertip_wrench_adapter.py` (started by `gazebo.launch.py`) republishes
+  them **in mN, the unit the real sensors are calibrated to**, on
+  `…/wrench` and `…/wrench_display` (the topic `rh8d.rviz` draws), stamped
+  in `<p><finger>_fingertip`, torque 0 — the same as the real hand's
+  `sensor_wrench_adapter` and the Isaac Sim hand. In free air each pad reads
+  its own weight, about 14 mN.
 - **Palm IR distance sensor**: `gpu_lidar` (3–254 mm) on
   `rh8d/<side>/palm_ir/scan`; `palm_ir_adapter.py` (started by
   `gazebo.launch.py`) converts it to a single `sensor_msgs/Range` on
@@ -139,6 +146,28 @@ The node stays silent until the first `speed_position` command arrives, so it
 doesn't fight `motor_gui:=true` or a trajectory publisher on startup. After
 that it commands all 8 motors every cycle (holding uncommanded ones where
 they are), exactly as the hardware bus does.
+
+The node also serves the Isaac Sim simulation (`seed_rh8d_isaac`), which
+models the motors themselves: there it runs with `feedback:=motor_states` and
+reads present position, speed and load from the simulated motors on
+`motor_states` instead of the phalanx chain on `joint_states`; `current` is
+then the motor load times `current_per_effort` (mA per N m, default 250;
+per axis `calib.<axis>.current_per_effort`, which the Isaac launch sets from
+the servo datasheets' stall current over stall torque) rather than the
+tracking-error model. The default, `feedback:=joint_states`,
+is what Gazebo uses.
+
+### Sensor driver interface
+
+`scripts/sensor_interface.py` does the same for the fingertip sensors: it
+is the mirror of `seed_hand_bringup`'s `sensor_wrench_adapter`. From the
+simulation's `/rh8d/<side>/fingertip/<finger>/wrench` (mN), it publishes
+`<L_|R_>AllSensors` the way `ros2_sensor_pkg`'s sensor driver does on the
+hand. That's 50 Hz, ids 0–4 = thumb…little, integer mN on the sensor's own
+axes (`axis_map`, default the hand launch's `['z','-y','x']`, applied
+backwards), with abs / pitch / yaw. It answers `<L_|R_>sensor_user_command`
+in the log, where `set_frequency` changes the rate (1–50 Hz). The Isaac Sim
+launch starts it; it needs `ros2_sensor_pkg` (a git submodule) built.
 
 ## Tests
 
