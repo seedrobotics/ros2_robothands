@@ -115,15 +115,25 @@ back open. Nothing about the closing order or the wrap is scripted.
   finger gets the torque `gᵢ T`. A finger pushed closed by an object goes
   slack, it is never pushed.
 - **Return springs** on every phalanx: a joint rests on its open stop with a
-  preload and only flexes once the tendon torque beats it. Staggered preloads
-  (proximal < medial < distal) give the **proximal → medial → distal**
-  closing order, with the overlap a real tendon finger has.
+  preload and only flexes once the tendon torque beats it. Preload / gearing
+  rising proximal → distal gives the **proximal → medial → distal** closing
+  order, with the overlap a real tendon finger has.
 - **Underactuation**: when a phalanx is blocked by an object, its joint
   stops and the tension keeps flexing the joints beyond it, so the finger
   wraps around the object. Contacts, joint limits and self-collision all come
   from PhysX.
+- **Moment arms** (`gearing`, proximal / medial / distal) decide whether it
+  wraps: with equal arms, a finger touching with its medial phalanx gets its
+  proximal joint pushed back open by the distal torque ("ejection") and ends
+  up holding the object with the fingertips only. `[1.0, 0.65, 0.4]` keeps
+  the proximal flexed - chosen to match how the real hand wraps, not taken
+  from the CAD (pending).
 - **Motor**: a speed-limited position servo with a torque limit
-  (`stall_tension`). A blocked finger stalls it short of its target; a force
+  (`stall_tension`). It approaches its target like a servo's position loop
+  (speed ∝ remaining error, `response_time` 40 ms), so a command stream - a
+  ramp sent at 50 Hz, the slider panel - moves the finger smoothly; a motor
+  jumping to each new target at full speed jerks the tendon taut and slack
+  at the command rate, which shows as flicker. A blocked finger stalls it short of its target; a force
   dragging the finger open beyond that back-drives it. Its **shaft position**
   is what `motor_states` and `<L_|R_>Joints.present_position` report, like the
   encoder on the hardware, and its **load** (the tendon tension) is the
@@ -189,9 +199,12 @@ per closure.
 ratios give the closing order; their scale is bounded by the hand's
 behaviour that free-air closing stays under the user samples' 300 mA grab
 threshold - at the datasheet stall current that puts a closed finger's
-springs at ~10 % of the stall torque. Springs that weak let a stalled
-finger wrap around an object, so grasps tend to load the medial phalanges
-rather than the pads. A lower firmware current limit would change that.
+springs at ~10 % of the stall torque, so in a grasp the stall torque does
+almost all the work and the moment arms (`gearing`) decide the shape. A
+lower firmware current limit would make the springs count for more. Spring
+damping keeps each joint's damping ratio against the armature: scale it
+with √stiffness when changing the springs, or open fingers swing when the
+wrist moves.
 
 ## Viewing over WebRTC
 

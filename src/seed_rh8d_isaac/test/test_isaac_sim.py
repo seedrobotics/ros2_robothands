@@ -41,8 +41,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import rh8d_model  # noqa: E402
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config',
                        'rh8d_isaac.yaml')) as _f:
-    STALL = rh8d_model.deep_merge(rh8d_model.DEFAULTS, yaml.safe_load(_f))[
-        'flexion_motor']['stall_tension']
+    _CFG = rh8d_model.deep_merge(rh8d_model.DEFAULTS, yaml.safe_load(_f))
+STALL = _CFG['flexion_motor']['stall_tension']
+GEARING = _CFG['tendon']['gearing']
 
 P = SIDE[0] + '_'
 TP = 'L_' if SIDE == 'left' else 'R_'
@@ -156,10 +157,12 @@ class Probe(Node):
             self.spin(0.1)
 
     def closure(self, finger):
-        lower = -0.05
+        """Tendon taken up / travel, as the simulator's tendon model counts it."""
+        lower = rh8d_model.PHALANX_LOWER
         uppers = {'thumb': (0.8, 1.57, 0.4)}.get(finger, (1.57, 1.57, 1.0))
         q = [self.joints[f'{P}{finger}_{s}_joint'] for s in ('proximal', 'medial', 'distal')]
-        return sum(x - lower for x in q) / sum(u - 0.03 - lower for u in uppers)
+        return (sum(g * (x - lower) for g, x in zip(GEARING, q))
+                / sum(g * (u - 0.03 - lower) for g, u in zip(GEARING, uppers)))
 
     def phalanges(self, finger):
         return [self.joints[f'{P}{finger}_{s}_joint'] for s in ('proximal', 'medial', 'distal')]
@@ -213,7 +216,7 @@ def free_air(probe, sim):
     # 0.6 keeps the fingertip off the palm (past ~0.72 it curls into it)
     probe.hold(2.0, index_flexion_joint=0.6)
     prox, med, dist = probe.phalanges('index')
-    check(prox > 1.5 and 0.5 < med < 1.2 and dist < 0.1,
+    check(prox > 1.5 and 0.15 < med < 1.2 and dist < 0.1,
           f'closure 0.6: proximal at its stop, medial following [{prox:.2f} {med:.2f} {dist:.2f}]')
     drv = probe.drv[P + 'index_flexion_joint']
     check(abs(drv.present_position - 2457) <= 25, f'{TP}Joints present_position {drv.present_position} (2457)')

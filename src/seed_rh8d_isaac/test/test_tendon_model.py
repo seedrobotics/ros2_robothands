@@ -44,7 +44,8 @@ def test_tendon_geometry():
     check(close(t.travel, expected), f'travel {t.travel:.4f} rad')
     geared = m.Tendon('r_', 'thumb', gearing=(2.0, 1.0, 0.5))
     q = pose('r_', 'thumb', [0.1, 0.2, 0.3])
-    check(close(geared.length(q), 2 * 0.15 + 0.25 + 0.5 * 0.35),
+    lo = m.PHALANX_LOWER
+    check(close(geared.length(q), 2 * (0.1 - lo) + (0.2 - lo) + 0.5 * (0.3 - lo)),
           'gearing weights each joint (moment arm)')
     check(close(geared.rate({j: 1.0 for j in geared.joints}), 3.5), 'rate uses the gearing')
 
@@ -277,15 +278,19 @@ def test_parameters():
     # A closed finger in free air: every joint at its closure-1.0 angle, held
     # by the tendon against its spring - the motor's load is the largest of
     # those spring torques. The Seed user samples treat > 300 mA as a grasp.
+    # Each joint needs tension = spring torque / its gearing.
     sp = m.DEFAULTS['springs']['fingers']
+    g = m.DEFAULTS['tendon']['gearing']
     upper = m.UPPER['index']
-    spring = [sp['preload'][i] + sp['stiffness'][i] * (upper[i] - m.LIMIT_MARGIN - m.PHALANX_LOWER)
-              for i in range(3)]
-    ma = max(spring) * cur['index_flexion_joint']
-    check(ma < 250, f'a closed finger in free air loads its motor {max(spring):.3f} N m = '
+    tension = [(sp['preload'][i] + sp['stiffness'][i] * (upper[i] - m.LIMIT_MARGIN - m.PHALANX_LOWER))
+               / g[i] for i in range(3)]
+    ma = max(tension) * cur['index_flexion_joint']
+    check(ma < 250, f'a closed finger in free air loads its motor {max(tension):.3f} N m = '
                     f'{ma:.0f} mA, under the 300 mA grab threshold')
-    check(sp['preload'][0] < sp['preload'][1] < sp['preload'][2] < m.DEFAULTS['flexion_motor']['stall_tension'],
-          'preloads rise proximal -> distal and stay under the stall torque')
+    start = [sp['preload'][i] / g[i] for i in range(3)]
+    check(start[0] < start[1] < start[2] < m.DEFAULTS['flexion_motor']['stall_tension'],
+          f'tension to leave the open stop rises proximal -> distal ({[round(s, 4) for s in start]}) '
+          'and stays under the stall')
 
 
 def main():

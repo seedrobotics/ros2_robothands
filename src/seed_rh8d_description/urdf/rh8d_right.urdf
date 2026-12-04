@@ -10,6 +10,12 @@
   <material name="rh8d_sensor_green">
     <color rgba="0.1 0.3215686274509804 0.2215686274509803 1.0"/>
   </material>
+  <!-- Phalanx lower limit: 0 - a finger can't bend backwards past
+       straight. The rh8d_finger / rh8d_thumb macros take it as `lower`
+       (default 0). Only the Gazebo build passes -0.05 (rh8d.urdf.xacro,
+       use_gazebo:=true): dartsim pins a joint parked exactly ON a limit
+       (frozen-thumb bug), and its command paths never go below 0, so there
+       it is slack under a stop nothing commands. -->
   <!-- Gazebo (gz-sim / Harmonic) extensions for the RH8D hand: contact
        parameters, fingertip force_torque sensors and the palm IR distance
        sensor. Include via the rh8d_gazebo macro after instantiating rh8d. -->
@@ -149,7 +155,7 @@
     <parent link="r_thumb_base"/>
     <child link="r_thumb_proximal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="0.8" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="0.8" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
   </joint>
   <link name="r_thumb_proximal">
@@ -181,7 +187,7 @@
     <parent link="r_thumb_proximal"/>
     <child link="r_thumb_medial"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
     <mimic joint="r_thumb_proximal_joint" multiplier="1.9625" offset="0.0"/>
   </joint>
@@ -216,7 +222,7 @@
     <parent link="r_thumb_medial"/>
     <child link="r_thumb_distal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="0.4" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="0.4" velocity="8"/>
     <dynamics damping="0.001" friction="0.0"/>
     <mimic joint="r_thumb_proximal_joint" multiplier="0.5" offset="0.0"/>
   </joint>
@@ -270,7 +276,7 @@
     <parent link="r_palm"/>
     <child link="r_index_proximal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.02" friction="0.0"/>
   </joint>
   <link name="r_index_proximal">
@@ -304,7 +310,7 @@
     <parent link="r_index_proximal"/>
     <child link="r_index_medial"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
     <mimic joint="r_index_proximal_joint" multiplier="1.0" offset="0.0"/>
   </joint>
@@ -339,7 +345,7 @@
     <parent link="r_index_medial"/>
     <child link="r_index_distal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.0" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.0" velocity="8"/>
     <dynamics damping="0.001" friction="0.0"/>
     <mimic joint="r_index_proximal_joint" multiplier="0.6369426751592356" offset="0.0"/>
   </joint>
@@ -393,7 +399,7 @@
     <parent link="r_palm"/>
     <child link="r_middle_proximal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.02" friction="0.0"/>
   </joint>
   <link name="r_middle_proximal">
@@ -427,7 +433,7 @@
     <parent link="r_middle_proximal"/>
     <child link="r_middle_medial"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
     <mimic joint="r_middle_proximal_joint" multiplier="1.0" offset="0.0"/>
   </joint>
@@ -462,7 +468,7 @@
     <parent link="r_middle_medial"/>
     <child link="r_middle_distal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.0" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.0" velocity="8"/>
     <dynamics damping="0.001" friction="0.0"/>
     <mimic joint="r_middle_proximal_joint" multiplier="0.6369426751592356" offset="0.0"/>
   </joint>
@@ -516,7 +522,7 @@
     <parent link="r_palm"/>
     <child link="r_ring_proximal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.02" friction="0.0"/>
   </joint>
   <link name="r_ring_proximal">
@@ -550,7 +556,7 @@
     <parent link="r_ring_proximal"/>
     <child link="r_ring_medial"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
     <mimic joint="r_ring_proximal_joint" multiplier="1.0" offset="0.0"/>
   </joint>
@@ -585,7 +591,7 @@
     <parent link="r_ring_medial"/>
     <child link="r_ring_distal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.0" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.0" velocity="8"/>
     <dynamics damping="0.001" friction="0.0"/>
     <mimic joint="r_ring_proximal_joint" multiplier="0.6369426751592356" offset="0.0"/>
   </joint>
@@ -639,7 +645,7 @@
     <parent link="r_palm"/>
     <child link="r_little_proximal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.02" friction="0.0"/>
     <mimic joint="r_ring_proximal_joint" multiplier="1.0" offset="0.0"/>
   </joint>
@@ -674,7 +680,7 @@
     <parent link="r_little_proximal"/>
     <child link="r_little_medial"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.57" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.57" velocity="8"/>
     <dynamics damping="0.01" friction="0.0"/>
     <mimic joint="r_ring_proximal_joint" multiplier="1.0" offset="0.0"/>
   </joint>
@@ -709,7 +715,7 @@
     <parent link="r_little_medial"/>
     <child link="r_little_distal"/>
     <axis xyz="0 0 1"/>
-    <limit effort="30" lower="-0.05" upper="1.0" velocity="8"/>
+    <limit effort="30" lower="0.0" upper="1.0" velocity="8"/>
     <dynamics damping="0.001" friction="0.0"/>
     <mimic joint="r_ring_proximal_joint" multiplier="0.6369426751592356" offset="0.0"/>
   </joint>

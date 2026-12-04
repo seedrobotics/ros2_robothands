@@ -47,7 +47,7 @@ FLEXION = ('thumb_flexion_joint', 'index_flexion_joint', 'middle_flexion_joint',
 MOTOR_OF = {'thumb': 'thumb_flexion_joint', 'index': 'index_flexion_joint',
             'middle': 'middle_flexion_joint', 'ring': 'ring_little_flexion_joint',
             'little': 'ring_little_flexion_joint'}
-LOWER, MARGIN = -0.05, 0.03                  # phalanx open stop, closure-1 margin
+LOWER, MARGIN = 0.0, 0.03                    # phalanx open stop, closure-1 margin
 UPPER = {'thumb': (0.8, 1.57, 0.4)}          # others: (1.57, 1.57, 1.0)
 GRAB_MA = 300                                # user_sample_7's "stressed" current
 ME = 'rh8d_demo'                             # tags our own motor_commands

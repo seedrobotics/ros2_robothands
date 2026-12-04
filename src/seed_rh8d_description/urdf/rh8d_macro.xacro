@@ -20,7 +20,7 @@
     couple_ring_little: ring and little finger share one actuator (matches the
                         real hand); ignored in 'independent' mode
   -->
-  <xacro:macro name="rh8d" params="prefix side parent *origin finger_coupling:=mimic couple_ring_little:=true">
+  <xacro:macro name="rh8d" params="prefix side parent *origin finger_coupling:=mimic couple_ring_little:=true phalanx_lower:=0.0">
 
     <xacro:property name="reflect" value="${1 if side == 'left' else -1}"/>
     <xacro:property name="couple"  value="${couple_ring_little in [True, 'true', 'True', '1', 1]}"/>
@@ -145,29 +145,29 @@
     <!-- ======================= thumb ======================= -->
     <!-- The thumb abduction mount is calibrated per side (not an exact mirror). -->
     <xacro:if value="${side == 'left'}">
-      <xacro:rh8d_thumb prefix="${prefix}" coupling="${finger_coupling}"
+      <xacro:rh8d_thumb prefix="${prefix}" coupling="${finger_coupling}" lower="${phalanx_lower}"
                         mount_xyz="-0.0083412575 0.0157859987 -0.0379541955"
                         mount_rpy="0.60093862 -0.59510795 -2.8183247"
                         mount_axis="0 0 1"/>
     </xacro:if>
     <xacro:if value="${side == 'right'}">
-      <xacro:rh8d_thumb prefix="${prefix}" coupling="${finger_coupling}"
+      <xacro:rh8d_thumb prefix="${prefix}" coupling="${finger_coupling}" lower="${phalanx_lower}"
                         mount_xyz="-0.0083412575 0.0157859987 0.0379541955"
                         mount_rpy="-2.54680616 -0.60124514 0.33418237"
                         mount_axis="0 0 -1"/>
     </xacro:if>
 
     <!-- ======================= fingers ======================= -->
-    <xacro:rh8d_finger prefix="${prefix}" finger="index" coupling="${finger_coupling}"
+    <xacro:rh8d_finger prefix="${prefix}" finger="index" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0043044918 0.0812907302 ${-0.0367863551*reflect}"
                        mount_rpy="${0.08267713*reflect} ${-0.17715231*reflect} -2.93857995"/>
-    <xacro:rh8d_finger prefix="${prefix}" finger="middle" coupling="${finger_coupling}"
+    <xacro:rh8d_finger prefix="${prefix}" finger="middle" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0012008743 0.0828960623 ${-0.0118294206*reflect}"
                        mount_rpy="${0.02*reflect} ${-0.06*reflect} -2.92246721"/>
-    <xacro:rh8d_finger prefix="${prefix}" finger="ring" coupling="${finger_coupling}"
+    <xacro:rh8d_finger prefix="${prefix}" finger="ring" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0011171786 0.0818708881 ${0.0130285291*reflect}"
                        mount_rpy="${-0.06*reflect} ${0.04*reflect} -2.92922802"/>
-    <xacro:rh8d_finger prefix="${prefix}" finger="little" coupling="${finger_coupling}"
+    <xacro:rh8d_finger prefix="${prefix}" finger="little" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        leader="${little_leader}"
                        mount_xyz="-0.0031705239 0.0731417977 ${0.0376310382*reflect}"
                        mount_rpy="${-0.14*reflect} ${0.17*reflect} -2.95156384"/>

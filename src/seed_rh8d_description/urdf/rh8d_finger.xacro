@@ -15,11 +15,12 @@
        sticking against the palm until jostled). -->
   <xacro:property name="phalanx_effort"    value="30"/>
   <xacro:property name="phalanx_velocity"  value="8"/>
-  <!-- Slightly negative lower limit: joints parked exactly ON a limit get
-       pinned by dartsim's limit constraint and never move (frozen-thumb bug);
-       a few degrees of backward slack matches the real tendon fingers and
-       keeps the rest pose strictly inside the range. -->
-  <xacro:property name="phalanx_lower"     value="-0.05"/>
+  <!-- Phalanx lower limit: 0 - a finger can't bend backwards past
+       straight. The rh8d_finger / rh8d_thumb macros take it as `lower`
+       (default 0). Only the Gazebo build passes -0.05 (rh8d.urdf.xacro,
+       use_gazebo:=true): dartsim pins a joint parked exactly ON a limit
+       (frozen-thumb bug), and its command paths never go below 0, so there
+       it is slack under a stop nothing commands. -->
 
   <!-- Phalanx masses and inertias come from Seed's CAD export of the RH8D
        (RH8DR.urdf: 5.26 g finger proximal / medial, 4.41 g thumb
@@ -124,7 +125,7 @@
               following the ring proximal joint on the real hand)
     mount_*:  palm mount origin, already side-mirrored by the caller.
   -->
-  <xacro:macro name="rh8d_finger" params="prefix finger mount_xyz mount_rpy coupling leader:=''">
+  <xacro:macro name="rh8d_finger" params="prefix finger mount_xyz mount_rpy coupling leader:='' lower:=0.0">
     <xacro:property name="prox_joint" value="${prefix}${finger}_proximal_joint"/>
     <xacro:property name="mimic_base" value="${leader if leader != '' else prox_joint}"/>
 
@@ -133,7 +134,7 @@
       <parent link="${prefix}palm"/>
       <child link="${prefix}${finger}_proximal"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${finger_prox_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${finger_prox_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.02" friction="0.0"/>
       <xacro:if value="${coupling == 'mimic' and leader != ''}">
         <mimic joint="${leader}" multiplier="1.0" offset="0.0"/>
@@ -148,7 +149,7 @@
       <parent link="${prefix}${finger}_proximal"/>
       <child link="${prefix}${finger}_medial"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${finger_med_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${finger_med_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.01" friction="0.0"/>
       <xacro:if value="${coupling == 'mimic'}">
         <mimic joint="${mimic_base}" multiplier="${finger_med_mult}" offset="0.0"/>
@@ -163,7 +164,7 @@
       <parent link="${prefix}${finger}_medial"/>
       <child link="${prefix}${finger}_distal"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${finger_dist_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${finger_dist_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.001" friction="0.0"/>
       <xacro:if value="${coupling == 'mimic'}">
         <mimic joint="${mimic_base}" multiplier="${finger_dist_mult}" offset="0.0"/>
@@ -184,7 +185,7 @@
   <xacro:property name="thumb_med_mult"   value="${thumb_med_upper / thumb_prox_upper}"/>
   <xacro:property name="thumb_dist_mult"  value="${thumb_dist_upper / thumb_prox_upper}"/>
 
-  <xacro:macro name="rh8d_thumb" params="prefix mount_xyz mount_rpy mount_axis coupling leader:=''">
+  <xacro:macro name="rh8d_thumb" params="prefix mount_xyz mount_rpy mount_axis coupling leader:='' lower:=0.0">
     <xacro:property name="prox_joint" value="${prefix}thumb_proximal_joint"/>
     <xacro:property name="mimic_base" value="${leader if leader != '' else prox_joint}"/>
 
@@ -216,7 +217,7 @@
       <parent link="${prefix}thumb_base"/>
       <child link="${prefix}thumb_proximal"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${thumb_prox_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${thumb_prox_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.01" friction="0.0"/>
     </joint>
     <link name="${prefix}thumb_proximal">
@@ -249,7 +250,7 @@
       <parent link="${prefix}thumb_proximal"/>
       <child link="${prefix}thumb_medial"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${thumb_med_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${thumb_med_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.01" friction="0.0"/>
       <xacro:if value="${coupling == 'mimic'}">
         <mimic joint="${mimic_base}" multiplier="${thumb_med_mult}" offset="0.0"/>
@@ -287,7 +288,7 @@
       <parent link="${prefix}thumb_medial"/>
       <child link="${prefix}thumb_distal"/>
       <axis xyz="0 0 1"/>
-      <limit effort="${phalanx_effort}" lower="${phalanx_lower}" upper="${thumb_dist_upper}" velocity="${phalanx_velocity}"/>
+      <limit effort="${phalanx_effort}" lower="${lower}" upper="${thumb_dist_upper}" velocity="${phalanx_velocity}"/>
       <dynamics damping="0.001" friction="0.0"/>
       <xacro:if value="${coupling == 'mimic'}">
         <mimic joint="${mimic_base}" multiplier="${thumb_dist_mult}" offset="0.0"/>

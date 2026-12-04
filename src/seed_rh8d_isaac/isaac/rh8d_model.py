@@ -80,28 +80,38 @@ DEFAULTS = {
         # damping * 3 / armature / hz < ~1 (explicit damping limit).
         'stiffness': 20.0,
         'damping': 0.02,             # N m s / rad, only while taut
-        'gearing': [1.0, 1.0, 1.0],  # relative moment arms proximal/medial/distal
+        # Relative moment arms proximal / medial / distal. Not from the CAD
+        # (pending): chosen so a finger touching an object with its medial
+        # phalanx keeps its proximal joint flexed and wraps, as the real hand
+        # does. With equal arms the distal torque pushes the proximal back
+        # open ("ejection") and only the fingertips end up on the object.
+        'gearing': [1.0, 0.65, 0.4],
     },
     'flexion_motor': {               # HS-5087MH
         # closure / s. NOT from the datasheet: needs the servo rotation per
         # closure (ticks 0..4095 in degrees) - or time a full close.
         'max_speed': 2.0,
+        # s: the servo's position loop - speed ~ error / response_time.
+        # Smooths stepwise command streams; not measured.
+        'response_time': 0.04,
         'stall_tension': 0.42,       # N m at the joint (ratio 1 assumed)
         'stall_current': 1750.0,     # mA
     },
     'springs': {                     # per segment proximal / medial / distal
-        # Preload ratios give the proximal -> medial -> distal closing order;
-        # the scale keeps a closed finger at ~10 % of the stall torque
-        # (~180 mA, under the 300 mA grab threshold). Not measured.
-        # Damping keeps each joint's damping ratio (vs. its stiffness and the
-        # armature) where it was with 15x stronger springs - so x sqrt(1/15),
-        # not x 1/15, which left open fingers swinging when the wrist moves.
-        'fingers': {'stiffness': [0.01, 0.01, 0.01],          # N m / rad
-                    'preload': [0.008, 0.020, 0.032],         # N m at the open stop
-                    'damping': [0.0052, 0.0026, 0.0013]},     # N m s / rad
-        'thumb': {'stiffness': [0.01, 0.01, 0.01],
-                  'preload': [0.008, 0.020, 0.032],
-                  'damping': [0.0052, 0.0026, 0.0013]},
+        # A joint flexes once gearing x tension beats its preload, so the
+        # closing order comes from preload / gearing rising proximal ->
+        # distal (8, 20, 32 mN m of tension). Scaled so a closed finger
+        # needs ~10 % of the stall tension (~180 mA, under the 300 mA grab
+        # threshold). Stiffness also scales with the gearing, damping with
+        # its square root (keeps the damping ratio against the armature;
+        # too little lets open fingers swing when the wrist moves). Not
+        # measured.
+        'fingers': {'stiffness': [0.01, 0.0065, 0.004],       # N m / rad
+                    'preload': [0.008, 0.013, 0.0128],        # N m at the open stop
+                    'damping': [0.0052, 0.0021, 0.00082]},    # N m s / rad
+        'thumb': {'stiffness': [0.01, 0.0065, 0.004],
+                  'preload': [0.008, 0.013, 0.0128],
+                  'damping': [0.0052, 0.0021, 0.00082]},
     },
     'servos': {                      # direct axes, without the joint prefix
         # max_effort N m and max_speed rad/s at the joint (ratio 1 assumed);
@@ -169,7 +179,7 @@ PASSTHROUGH = {  # direct axis -> (rad_min, rad_max)
     'thumb_adduction_joint': (-0.6, 0.7854),
 }
 
-PHALANX_LOWER = -0.05      # urdf/rh8d_finger.xacro phalanx_lower
+PHALANX_LOWER = 0.0        # urdf/rh8d_finger.xacro: a finger can't bend back past straight
 LIMIT_MARGIN = 0.03        # closure 1.0 stops this far short of each upper limit
 FINGERS = ('thumb', 'index', 'middle', 'ring', 'little')
 SEGMENTS = ('proximal', 'medial', 'distal')
@@ -254,20 +264,25 @@ class TendonMotor:
     """Flexion motor: a speed-limited position servo winding 1+ tendons.
 
     position is the shaft position in closure units - what the encoder (and
-    so the driver's present_position) reports. It follows the target at up
-    to max_speed, but never winds the tendons past stall_tension: a blocked
+    so the driver's present_position) reports. It approaches the target like
+    a servo's position loop - speed proportional to the remaining error
+    (time constant response_time), capped at max_speed - so a stream of
+    small target steps (a ramp sent at 50 Hz) becomes smooth motion instead
+    of a full-speed jerk per step. It never winds the tendons past
+    stall_tension: a blocked
     finger stalls the motor short of its target, and an external force that
     pulls the tendons harder than that back-drives it, like an overloaded
     servo.
     """
 
     def __init__(self, name, tendons, stiffness, max_speed, stall_tension,
-                 damping=0.0):
+                 damping=0.0, response_time=0.0):
         self.name = name
         self.tendons = tendons
         self.stiffness = float(stiffness)
         self.damping = float(damping)
         self.max_speed = float(max_speed)
+        self.response_time = float(response_time)   # s; 0 = bang-bang at max_speed
         self.stall_tension = float(stall_tension)
         self.travel = tendons[0].travel     # one spool: same reel-in for all
         self.position = 0.0
@@ -296,7 +311,10 @@ class TendonMotor:
         lengths = [t.length(q) for t in self.tendons]
         rates = [t.rate(qd) if qd is not None else 0.0 for t in self.tendons]
         step = self.max_speed * dt
-        want = self.position + clamp(self.target - self.position, -step, step)
+        error = self.target - self.position
+        if self.response_time > dt:
+            error *= dt / self.response_time
+        want = self.position + clamp(error, -step, step)
         r_max = spool_limit(lengths, self.stiffness, self.stall_tension)
         new = clamp(min(want, r_max / self.travel), 0.0, 1.0)
         self.velocity = (new - self.position) / dt if dt > 0 else 0.0

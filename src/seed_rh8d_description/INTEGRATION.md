@@ -75,9 +75,14 @@ joint, and sensor names are fully prefixed and won't collide.
 
 A joint parked **exactly on** a position limit gets pinned by dartsim's limit
 constraint and stays stuck until physically knocked free. Two protections are
-built in: rest poses sit strictly inside the range (`phalanx_lower = -0.05`),
-and the shipped command paths (coupling node, GUI bridge) clamp targets
-`limit_margin` (0.03 rad) inside the limits.
+built in: in the Gazebo build (`use_gazebo:=true`) the phalanx joints get
+0.05 rad of slack below their real 0 stop, so a finger commanded open (0)
+rests strictly inside the range - everywhere else the phalanx minimum is 0,
+as on the hand, which can't bend a finger back past straight - and the
+shipped command paths (coupling node, GUI bridge) clamp targets
+`limit_margin` (0.03 rad) inside the limits. **If you instantiate the `rh8d`
+macro in your own robot for Gazebo, pass `phalanx_lower="-0.05"`** (the
+macro defaults to 0; `rh8d.urdf.xacro` does this for `use_gazebo:=true`).
 
 **Anything that publishes trajectories directly to the hand's controller
 (MoveIt, grasp planners, teleop) bypasses this** — clamp your targets the
@@ -124,7 +129,7 @@ by the palm.
 | What | Where | Value |
 |---|---|---|
 | Finger speed/strength | `phalanx_velocity` / `phalanx_effort`, urdf/rh8d_finger.xacro | 8 rad/s / 30 |
-| Limit slack / margin | `phalanx_lower` (xacro), `limit_margin` (nodes) | −0.05 / 0.03 |
+| Limit slack / margin | `phalanx_lower` (`rh8d` macro; Gazebo build only), `limit_margin` (nodes) | −0.05 / 0.03 |
 | Tracking aggressiveness | `position_proportional_gain` (gz plugin block) | 0.3 |
 | Contact friction | `mu` arg of `rh8d_link_friction`, urdf/rh8d.gazebo.xacro | 1.2 / pads 1.5 |
 | Adaptive wrap sensitivity | `blocked_tolerance` / `blocked_velocity` (coupling node) | 0.12 / 0.05 |

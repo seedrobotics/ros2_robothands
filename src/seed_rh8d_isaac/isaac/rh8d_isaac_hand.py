@@ -160,7 +160,7 @@ class HandSim:
             p + axis: model.TendonMotor(
                 p + axis, [self.tendons[f] for f in fingers],
                 c['tendon']['stiffness'], fm['max_speed'], fm['stall_tension'],
-                c['tendon']['damping'])
+                c['tendon']['damping'], fm.get('response_time', 0.0))
             for axis, fingers in motor_fingers.items()}
         self.servos = {
             p + axis: model.DirectServo(

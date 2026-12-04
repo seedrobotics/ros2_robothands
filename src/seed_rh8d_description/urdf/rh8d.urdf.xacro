@@ -49,9 +49,11 @@
     <link name="base_link"/>
   </xacro:unless>
 
+  <!-- Phalanx lower limit 0, except in Gazebo: see rh8d_finger.xacro -->
   <xacro:rh8d prefix="${prefix}" side="${side}" parent="base_link"
               finger_coupling="$(arg finger_coupling)"
-              couple_ring_little="$(arg couple_ring_little)">
+              couple_ring_little="$(arg couple_ring_little)"
+              phalanx_lower="${-0.05 if '$(arg use_gazebo)' in ['true', 'True', '1'] else 0.0}">
     <origin rpy="0 0 0" xyz="0 0 0"/>
   </xacro:rh8d>
 
