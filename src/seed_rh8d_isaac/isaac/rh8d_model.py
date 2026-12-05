@@ -131,7 +131,8 @@ DEFAULTS = {
         'rest_offset': 0.0,
         'contact_offset': 0.002,
         # The palm is concave (the fingers curl into it) and a dynamic body,
-        # so PhysX needs it as convex pieces. The default decomposition (10 %
+        # so PhysX needs it as convex pieces; the forearm (the fork the palm
+        # swings in) gets the same decomposition. The default decomposition (10 %
         # error, 32 hulls) fills the cup in; this one puts the contact of a
         # curled index tip where the exact mesh (SDF) does.
         'palm_decomposition': {'error_percentage': 2.0, 'max_hulls': 64,

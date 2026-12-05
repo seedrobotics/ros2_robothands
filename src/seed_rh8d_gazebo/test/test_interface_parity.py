@@ -15,9 +15,10 @@ names, and driver state converted back into aligned units.
 import sys
 
 from builtin_interfaces.msg import Duration
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import JointState, Range
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
-from seed_hand_msgs.msg import AllJoints, JointListSetSpeedPos, LoneJoint
+from seed_hand_msgs.msg import (AllJoints, AllMainBoards, JointListSetSpeedPos, LoneJoint,
+                                LoneMainBoard)
 
 from rh8d_test_support import Checks, Probe, main, ros_run, terminate, use_test_domain
 
@@ -177,6 +178,40 @@ def test_aligned_inputs(check):
         h.destroy_node()
 
 
+def test_aligned_palm_ir(check):
+    """The palm IR from Main_Boards as the Range topic the simulations publish."""
+    check.section('aligned_interface: palm IR as sensor_msgs/Range')
+    for tp, jp, side, boards, want in (
+            ('R_', 'r_', 'right', [('r_main_board', 13)], 0.013),
+            ('R_', 'r_', 'right', [('r_main_board', 255)], 0.255),
+            # side:=both shares one RL_ driver: each bridge takes its own board
+            ('RL_', 'l_', 'left', [('r_main_board', 50), ('l_main_board', 120)], 0.120)):
+        aligned = ros_run('seed_hand_driver', 'aligned_interface',
+                          params={'topic_prefix': tp, 'joint_prefix': jp})
+        p = Probe(f'palm_ir_probe_{jp[0]}')
+        got = []
+        p.create_subscription(Range, f'/rh8d/{side}/palm_ir/range', got.append, 10)
+        pub = p.create_publisher(AllMainBoards, tp + 'Main_Boards', 10)
+        msg = AllMainBoards()
+        for name, mm in boards:
+            msg.boards.append(LoneMainBoard(name=name, palm_ir_sensor=mm))
+        msg.length = len(msg.boards)
+        try:
+            ok = p.wait_until(lambda: (pub.publish(msg), bool(got))[1], 15.0,
+                              f'/rh8d/{side}/palm_ir/range')
+            label = f'{tp}Main_Boards {boards} -> /rh8d/{side}/palm_ir/range'
+            if check(ok, f'{label} published'):
+                r = got[-1]
+                # Range fields are float32
+                check(abs(r.range - want) < 1e-6 and r.header.frame_id == jp + 'palm_ir'
+                      and r.radiation_type == Range.INFRARED
+                      and abs(r.min_range - 0.003) < 1e-6 and abs(r.max_range - 0.254) < 1e-6,
+                      f'{label}: {r.range:.3f} m in {r.header.frame_id} (expect {want:.3f})')
+        finally:
+            p.destroy_node()
+            terminate(aligned)
+
+
 def run():
     check = Checks('aligned_interface <-> driver_interface parity')
     test_round_trip(check, {}, 'default calibration (0..4095 over the full range)')
@@ -187,6 +222,7 @@ def run():
         'calib.wrist_rotation_joint.tick_max': 3700,
     }, 'overridden calibration (index inverted, wrist narrowed)')
     test_aligned_inputs(check)
+    test_aligned_palm_ir(check)
     return check.report()
 
 

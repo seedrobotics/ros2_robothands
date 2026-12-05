@@ -165,10 +165,14 @@ embedding the hand in your own Isaac scene, the same notes apply:
   ~1.3 ms per step, five times the hand's simulation.
 - The palm is concave and dynamic, so it needs a convex decomposition; the
   default one (10 % error) fills the cup in. See `palm_decomposition` in
-  `seed_rh8d_isaac/config/rh8d_isaac.yaml`.
+  `seed_rh8d_isaac/config/rh8d_isaac.yaml`. The forearm gets the same.
+- **Filter the palm-forearm pair from collision.** Their convex pieces touch
+  at ~0.3 rad of wrist adduction (of the 0.785 the joint allows; Gazebo's
+  exact meshes clear), which jams the wrist. The joint limits are the
+  wrist's range; `seed_rh8d_isaac` sets a `UsdPhysics.FilteredPairsAPI` on
+  the palm.
 - PhysX fixed tendons do not put one common tension on every joint, so they
   do not wrap like a tendon finger; `seed_rh8d_isaac` applies the tendon
   explicitly instead.
-- `right_palm_collision.stl` and `forearm_collision.stl` are in metres but
-  referenced with `scale="0.001"` (inherited from the NICOL URDF): the right
-  palm's collision mesh is ~0.1 mm, here and in Gazebo.
+- `right_palm_collision.stl` and `forearm_collision.stl` are in metres (the
+  other meshes are mm), so `rh8d_macro.xacro` references them with scale 1.

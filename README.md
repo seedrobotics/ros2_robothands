@@ -146,6 +146,7 @@ default from `hand.launch.py`:
 | `motor_commands` | `sensor_msgs/JointState` | command, one entry per motor axis |
 | `hand_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | command (the sim controller's topic; phalanx or motor-axis names) |
 | `motor_states` | `sensor_msgs/JointState` | measured motor positions (real hand) |
+| `/rh8d/<side>/palm_ir/range` | `sensor_msgs/Range` | palm IR distance in m from `<prefix>Main_Boards`; 0.255 = nothing in range (as both simulations) |
 
 Motor axes carry the model's joint names (`r_wrist_rotation_joint`,
 `r_index_flexion_joint`, …). **Units**: finger flexion axes take a closure

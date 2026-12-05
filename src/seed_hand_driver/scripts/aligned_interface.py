@@ -22,6 +22,10 @@ Interface
        the chain joints present. The last trajectory point is executed.
   out: motor_states (sensor_msgs/JointState) - present motor positions in
        the units above, converted from the driver's state topic.
+  out: /rh8d/<side>/palm_ir/range (sensor_msgs/Range) - the palm IR distance
+       from <tp>Main_Boards (this hand's board, <jp>main_board), in metres
+       in the <jp>palm_ir frame, as the simulations publish it: 0.255 m
+       (the hardware's 255 mm) when nothing is in range.
 
 Calibration: per-motor tick endpoints are ROS parameters
 (calib.<axis_without_prefix>.{tick_min,tick_max}). tick_min corresponds to
@@ -32,10 +36,11 @@ the real hand and override in the driver YAML.
 """
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import JointState, Range
 from trajectory_msgs.msg import JointTrajectory
 
-from seed_hand_msgs.msg import AllJoints, JointListSetSpeedPos, JointSetSpeedPos
+from seed_hand_msgs.msg import (AllJoints, AllMainBoards, JointListSetSpeedPos,
+                                JointSetSpeedPos)
 
 # model ranges of the aligned units (keep in sync with rh8d_coupling_node)
 PASSTHROUGH = {  # axis -> (rad_min, rad_max)
@@ -56,6 +61,10 @@ CHAINS = {
     'middle_flexion_joint': [_finger('middle')],
     'ring_little_flexion_joint': [_finger('ring'), _finger('little')],
 }
+
+
+# palm IR sensor: 3..254 mm, 255 = nothing in range (as the simulations)
+PALM_IR_MIN, PALM_IR_MAX = 0.003, 0.254
 
 
 def clamp(v, lo, hi):
@@ -93,6 +102,15 @@ class AlignedInterface(Node):
         self.create_subscription(JointTrajectory, 'hand_controller/joint_trajectory',
                                  self.on_trajectory, 10)
         self.create_subscription(AllJoints, tp + 'Joints', self.on_joints, 10)
+
+        # the palm IR as the Range topic the simulations publish
+        side = 'left' if self.jp.startswith('l') else 'right'
+        self.palm_board = self.jp + 'main_board'
+        self.pub_ir = self.create_publisher(
+            Range, self.declare_parameter(
+                'palm_ir_topic', f'/rh8d/{side}/palm_ir/range').value, 10)
+        self.create_subscription(AllMainBoards, tp + 'Main_Boards',
+                                 self.on_main_boards, 10)
         self.get_logger().info(
             f'aligned interface up: {len(self.calib)} motor axes, '
             f'topic_prefix="{tp}", joint_prefix="{self.jp}" '
@@ -163,6 +181,24 @@ class AlignedInterface(Node):
             if axis not in targets:
                 targets[axis] = (pos_sum / upper_sum, self.default_speed)
         self._send(targets)
+
+    def on_main_boards(self, msg):
+        # this hand's board; a single-hand driver has just the one
+        board = next((b for b in msg.boards if b.name == self.palm_board), None)
+        if board is None and len(msg.boards) == 1:
+            board = msg.boards[0]
+        if board is None:
+            return
+        r = Range()
+        r.header.stamp = (msg.header.stamp if msg.header.stamp.sec or msg.header.stamp.nanosec
+                          else self.get_clock().now().to_msg())
+        r.header.frame_id = self.jp + 'palm_ir'
+        r.radiation_type = Range.INFRARED
+        r.field_of_view = 0.05
+        r.min_range = PALM_IR_MIN
+        r.max_range = PALM_IR_MAX
+        r.range = board.palm_ir_sensor / 1000.0
+        self.pub_ir.publish(r)
 
     def on_joints(self, msg):
         out = JointState()

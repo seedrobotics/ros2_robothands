@@ -184,7 +184,7 @@ colcon test --packages-select seed_rh8d_gazebo
 | Test | What it covers |
 |---|---|
 | `test_driver_interface.py` | tick conversion, name and bus-ID addressing, speed profiles, the current model, validation and rate limits, publish rate |
-| `test_interface_parity.py` | `motor_commands → aligned_interface → ticks → driver_interface → motor_commands` is an identity, on default and overridden calibration |
+| `test_interface_parity.py` | `motor_commands → aligned_interface → ticks → driver_interface → motor_commands` is an identity, on default and overridden calibration; `aligned_interface` publishes the palm IR as the sims' `Range` topic |
 | `test_launch_files.py` | all 64 `gazebo.launch.py` argument combinations resolve |
 | `test_sim_driver_interface.py` | commands move the simulated hand and read back correctly (per side and coupling mode) |
 | `test_sim_joint_limits.py` | **regression**: a large step must not leave a joint pinned on its limit |

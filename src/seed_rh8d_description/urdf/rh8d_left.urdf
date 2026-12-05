@@ -54,7 +54,8 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/forearm_collision.stl" scale="0.001 0.001 0.001"/>
+        <!-- forearm_collision.stl is in metres (the other meshes are mm) -->
+        <mesh filename="package://seed_rh8d_description/meshes/forearm_collision.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -104,6 +105,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
+        <!-- right_palm_collision.stl is in metres, left_palm_collision.stl in mm -->
         <mesh filename="package://seed_rh8d_description/meshes/left_palm_collision.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>

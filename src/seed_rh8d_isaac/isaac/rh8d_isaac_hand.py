@@ -235,7 +235,11 @@ class HandSim:
                 art_root = prim
             if prim.HasAPI(UsdPhysics.CollisionAPI) and prim.IsA(UsdGeom.Mesh):
                 mc = UsdPhysics.MeshCollisionAPI.Apply(prim)
-                if 'palm' in name:     # a cup: a single hull would fill it in
+                # Concave links, where a single hull would fill in the shape
+                # another link moves inside: the palm (a cup the fingers curl
+                # into) and the forearm (the fork the palm swings in - as one
+                # hull it stops wrist adduction at ~0.3 rad).
+                if 'palm' in name or 'forearm' in name:
                     mc.CreateApproximationAttr().Set('convexDecomposition')
                     d = self.cfg['contact']['palm_decomposition']
                     cd = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(prim)
@@ -274,6 +278,15 @@ class HandSim:
         for f in model.FINGERS:
             pad = stage.GetPrimAtPath(self.links[self.pad_link(f)])
             PhysxSchema.PhysxContactReportAPI.Apply(pad).CreateThresholdAttr(0.0)
+
+        # Palm vs forearm: the wrist's joint limits are its range. Their
+        # convex pieces touch at ~0.3 rad of wrist adduction (of 0.785),
+        # where Gazebo's exact meshes still clear, so the pair doesn't
+        # collide; the forearm still does with everything else.
+        palm, forearm = f'{self.p}palm', f'{self.p}forearm'
+        if palm in self.links and forearm in self.links:
+            fp = UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(self.links[palm]))
+            fp.CreateFilteredPairsRel().AddTarget(self.links[forearm])
 
         # The hand is mounted with its forearm base at z = 0: keep the ground
         # from grabbing the forearm (its collider reaches just below z = 0).

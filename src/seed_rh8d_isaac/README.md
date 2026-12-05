@@ -270,12 +270,6 @@ plane, hand base at the origin, forearm along +z, palm facing −y.
   mesh), so a full-closure command ends with the tip on the palm and the
   motor stalled — high current in "free air". The joint ranges in the URDF
   are not hardware-calibrated.
-- **`right_palm_collision.stl` and `forearm_collision.stl` are in metres**
-  but referenced with `scale="0.001"` (seed_rh8d_description, inherited from
-  the original NICOL URDF), so the right palm's collision mesh is ~0.1 mm and
-  the forearm's mesh collider is negligible on both sides. Until that is
-  fixed, the right hand has no palm collision — in this simulator and in
-  Gazebo — and its fingers close past where the left hand's stop on the palm.
 - The importer prints "Stiffness and damping not available … actuator will be
   created without gain param" for every joint on first conversion: the drives
   are authored afterwards; harmless.
