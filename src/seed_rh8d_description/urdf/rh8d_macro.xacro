@@ -43,26 +43,17 @@
         <mass value="0.400"/>
         <inertia ixx="9.5374e-04" ixy="0.0" ixz="0.0" iyy="9.5374e-04" iyz="0.0" izz="2.4e-04"/>
       </inertial>
+      <!-- forearm.stl includes the mounting flange (18 mm longer than the CAD
+           forearm), so it is kept as the visual; the collision pieces are a
+           convex decomposition of it (the fork the palm swings in is concave). -->
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/forearm.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/forearm.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
-      <collision>
-        <origin rpy="0 0 0" xyz="0 0 0.01"/>
-        <geometry>
-          <cylinder length="0.019" radius="0.025"/>
-        </geometry>
-      </collision>
-      <collision>
-        <origin rpy="0 0 0" xyz="0 0 0"/>
-        <geometry>
-          <!-- forearm_collision.stl is in metres (the other meshes are mm) -->
-          <mesh filename="package://seed_rh8d_description/meshes/forearm_collision.stl" scale="1 1 1"/>
-        </geometry>
-      </collision>
+      <xacro:rh8d_convex_pieces base="forearm" count="11"/>
     </link>
 
     <joint name="${prefix}wrist_adduction_joint" type="revolute">
@@ -82,10 +73,16 @@
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/palm_axis_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/palm_axis.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
+      <collision>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
+        <geometry>
+          <mesh filename="${rh8d_mesh_dir}/collision/palm_axis.stl" scale="${rh8d_mesh_scale}"/>
+        </geometry>
+      </collision>
     </link>
 
     <joint name="${prefix}wrist_flexion_joint" type="revolute">
@@ -105,18 +102,12 @@
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/high_res/${side}_palm_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/${side}_palm.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
-      <collision>
-        <origin rpy="0 0 0" xyz="0 0 0"/>
-        <geometry>
-          <!-- right_palm_collision.stl is in metres, left_palm_collision.stl in mm -->
-          <mesh filename="package://seed_rh8d_description/meshes/${side}_palm_collision.stl"
-                scale="${'1 1 1' if side == 'right' else '0.001 0.001 0.001'}"/>
-        </geometry>
-      </collision>
+      <!-- convex decomposition: the palm is a cup the fingers curl into -->
+      <xacro:rh8d_convex_pieces base="${side}_palm" count="16"/>
     </link>
 
     <!-- tool frame on the palm (grasp frame) -->
@@ -161,19 +152,25 @@
     </xacro:if>
 
     <!-- ======================= fingers ======================= -->
+    <!-- Finger splay (the first mount angle, about the palm normal) is taken
+         from the RH8D CAD assembly: index +0.27, middle +1.62, ring +1.63,
+         little +2.07 deg relative to the previous values. The CAD's slight
+         twists of the hinges about the finger axes (middle +1.7, ring -2.6 deg)
+         are not applied - they make middle and ring run into each other when
+         closing. Positions unchanged (within 0.3 mm of the CAD). -->
     <xacro:rh8d_finger prefix="${prefix}" finger="index" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0043044918 0.0812907302 ${-0.0367863551*reflect}"
-                       mount_rpy="${0.08267713*reflect} ${-0.17715231*reflect} -2.93857995"/>
+                       mount_rpy="${0.07792461*reflect} ${-0.17715231*reflect} -2.93857995"/>
     <xacro:rh8d_finger prefix="${prefix}" finger="middle" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0012008743 0.0828960623 ${-0.0118294206*reflect}"
-                       mount_rpy="${0.02*reflect} ${-0.06*reflect} -2.92246721"/>
+                       mount_rpy="${-0.00828909*reflect} ${-0.06*reflect} -2.92246721"/>
     <xacro:rh8d_finger prefix="${prefix}" finger="ring" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        mount_xyz="-0.0011171786 0.0818708881 ${0.0130285291*reflect}"
-                       mount_rpy="${-0.06*reflect} ${0.04*reflect} -2.92922802"/>
+                       mount_rpy="${-0.08843935*reflect} ${0.04*reflect} -2.92922802"/>
     <xacro:rh8d_finger prefix="${prefix}" finger="little" coupling="${finger_coupling}" lower="${phalanx_lower}"
                        leader="${little_leader}"
                        mount_xyz="-0.0031705239 0.0731417977 ${0.0376310382*reflect}"
-                       mount_rpy="${-0.14*reflect} ${0.17*reflect} -2.95156384"/>
+                       mount_rpy="${-0.17614801*reflect} ${0.17*reflect} -2.95156384"/>
 
   </xacro:macro>
 

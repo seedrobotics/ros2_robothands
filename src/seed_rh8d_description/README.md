@@ -139,8 +139,11 @@ Deliberate fixes, in addition to the restructuring:
 - sensor pad ("bumper") joints are `fixed` on both sides (the zero-limit
   revolute variant was a Gazebo Classic anti-lumping workaround; gz-sim uses
   `<preserveFixedJoint>`); all five pads share one uniform inertial
-- high-res meshes for palm/tips/pads visuals on both sides, low-res for
-  collisions; unified `package://seed_rh8d_description` mesh paths
+- meshes regenerated from the RH8D CAD: high-res visuals and convex
+  collision hulls (<= 64 vertices) for every link, all in mm; the full CAD
+  thumb base; the fingertip pad link carries the whole sensor pad; finger
+  splay from the CAD (see "Meshes" in INTEGRATION.md); unified
+  `package://seed_rh8d_description` mesh paths
 - ROS 1 remnants removed (`<transmission>`, `libgazebo_ros_control`,
   NICOL laser/F3D plugins → replaced by ros2_control + gz-sim sensors)
 - world link and fake `joint_base` removed; the hand mounts via the macro's

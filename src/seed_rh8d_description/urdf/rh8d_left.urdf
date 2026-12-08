@@ -16,6 +16,18 @@
        use_gazebo:=true): dartsim pins a joint parked exactly ON a limit
        (frozen-thumb bug), and its command paths never go below 0, so there
        it is slack under a stop nothing commands. -->
+  <!-- Phalanx masses and inertias come from Seed's CAD export of the RH8D
+       (RH8DR.urdf: 5.26 g finger proximal / medial, 4.41 g thumb
+       phalanges, 6.51 g distal including the sensor - split here into the
+       distal link and the 1.5 g fingertip pad link). The masses match the
+       meshes' volumes at plastic density (~1.15 g/cm3); the NICOL values
+       used before were 5-9x heavier. Inertias are the CAD tensors' diagonals,
+       rotated into these frames (CAD x, y, z -> -z, -x, y); centres of
+       mass are the meshes' centroids along the chain (the CAD frames sit
+       on one face of the hinge, which only shifts the COM along the joint
+       axis). The distal, fingertip pad and thumb base inertials (COM and full
+       tensor) are computed from the CAD solids of their meshes at the masses
+       above; see "Meshes" in INTEGRATION.md. -->
   <!-- Gazebo (gz-sim / Harmonic) extensions for the RH8D hand: contact
        parameters, fingertip force_torque sensors and the palm IR distance
        sensor. Include via the rh8d_gazebo macro after instantiating rh8d. -->
@@ -38,6 +50,9 @@
       <mass value="0.400"/>
       <inertia ixx="9.5374e-04" ixy="0.0" ixz="0.0" iyy="9.5374e-04" iyz="0.0" izz="2.4e-04"/>
     </inertial>
+    <!-- forearm.stl includes the mounting flange (18 mm longer than the CAD
+           forearm), so it is kept as the visual; the collision pieces are a
+           convex decomposition of it (the fork the palm swings in is concave). -->
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -46,16 +61,69 @@
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0.01"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.019" radius="0.025"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_0.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <!-- forearm_collision.stl is in metres (the other meshes are mm) -->
-        <mesh filename="package://seed_rh8d_description/meshes/forearm_collision.stl" scale="1 1 1"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_1.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_2.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_3.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_4.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_5.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_6.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_7.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_8.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_9.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/forearm_10.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -76,10 +144,16 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/palm_axis_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/palm_axis.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/palm_axis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
   </link>
   <joint name="l_wrist_flexion_joint" type="revolute">
     <origin rpy="0 1.5707963267948966 0" xyz="0 0 0"/>
@@ -98,15 +172,104 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/left_palm_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/left_palm.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <!-- right_palm_collision.stl is in metres, left_palm_collision.stl in mm -->
-        <mesh filename="package://seed_rh8d_description/meshes/left_palm_collision.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_0.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_1.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_2.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_3.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_4.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_5.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_6.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_7.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_8.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_9.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_10.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_11.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_12.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_13.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_14.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/left_palm_15.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -140,17 +303,23 @@
   </joint>
   <link name="l_thumb_base">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 0 0.01537512"/>
+      <origin rpy="0 0 0" xyz="0.000033 0.000402 0.013552"/>
       <mass value="0.020"/>
-      <inertia ixx="2.06e-06" ixy="0.0" ixz="0.0" iyy="2.06e-06" iyz="0.0" izz="9.6e-07"/>
+      <inertia ixx="1.7820e-06" ixy="-1.0649e-10" ixz="-6.4635e-10" iyy="1.8128e-06" iyz="-1.0472e-07" izz="1.0333e-06"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/thumb_base_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/thumb_base.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <geometry>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/thumb_base.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
   </link>
   <joint name="l_thumb_proximal_joint" type="revolute">
     <origin rpy="1.5707963267948966 -1.01753528 -1.5707963267948966" xyz="0 -0.0111644427 0.005490292"/>
@@ -169,18 +338,18 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/thumb_phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/thumb_phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
-    <!-- Slimmer than thumb_medial's, and kept to the distal half of the
-           link: the thumb mount is calibrated per side rather than mirrored,
-           so a volume sized like the medial one clears the palm on the right
-           and sits inside it on the left, jamming the abduction axis. -->
+    <!-- Hull of the distal part of the phalanx only: its base sits inside
+           the palm at every thumb pose (in the CAD too), and the thumb mount
+           is calibrated per side rather than mirrored, so a full hull would
+           jam the abduction axis under self-collision. -->
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.015 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.010" radius="0.0050"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/thumb_proximal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -202,20 +371,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/thumb_phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/thumb_phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.009 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.011" radius="0.0074"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.004 0"/>
-      <geometry>
-        <sphere radius="0.0074"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/thumb_phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -230,21 +393,21 @@
   </joint>
   <link name="l_thumb_distal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+      <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
       <mass value="0.0050"/>
-      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+      <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -255,26 +418,26 @@
   </joint>
   <link name="l_thumb_fingertip">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+      <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
       <mass value="0.0015"/>
-      <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+      <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_sensor_green"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
   <joint name="l_index_proximal_joint" type="revolute">
-    <origin rpy="0.08267713 -0.17715231 -2.93857995" xyz="-0.0043044918 0.0812907302 -0.0367863551"/>
+    <origin rpy="0.07792461 -0.17715231 -2.93857995" xyz="-0.0043044918 0.0812907302 -0.0367863551"/>
     <parent link="l_palm"/>
     <child link="l_index_proximal"/>
     <axis xyz="0 0 1"/>
@@ -290,20 +453,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -325,20 +482,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -353,21 +504,21 @@
   </joint>
   <link name="l_index_distal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+      <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
       <mass value="0.0050"/>
-      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+      <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -378,26 +529,26 @@
   </joint>
   <link name="l_index_fingertip">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+      <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
       <mass value="0.0015"/>
-      <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+      <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_sensor_green"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
   <joint name="l_middle_proximal_joint" type="revolute">
-    <origin rpy="0.02 -0.06 -2.92246721" xyz="-0.0012008743 0.0828960623 -0.0118294206"/>
+    <origin rpy="-0.00828909 -0.06 -2.92246721" xyz="-0.0012008743 0.0828960623 -0.0118294206"/>
     <parent link="l_palm"/>
     <child link="l_middle_proximal"/>
     <axis xyz="0 0 1"/>
@@ -413,20 +564,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -448,20 +593,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -476,21 +615,21 @@
   </joint>
   <link name="l_middle_distal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+      <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
       <mass value="0.0050"/>
-      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+      <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -501,26 +640,26 @@
   </joint>
   <link name="l_middle_fingertip">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+      <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
       <mass value="0.0015"/>
-      <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+      <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_sensor_green"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
   <joint name="l_ring_proximal_joint" type="revolute">
-    <origin rpy="-0.06 0.04 -2.92922802" xyz="-0.0011171786 0.0818708881 0.0130285291"/>
+    <origin rpy="-0.08843935 0.04 -2.92922802" xyz="-0.0011171786 0.0818708881 0.0130285291"/>
     <parent link="l_palm"/>
     <child link="l_ring_proximal"/>
     <axis xyz="0 0 1"/>
@@ -536,20 +675,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -571,20 +704,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -599,21 +726,21 @@
   </joint>
   <link name="l_ring_distal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+      <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
       <mass value="0.0050"/>
-      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+      <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -624,26 +751,26 @@
   </joint>
   <link name="l_ring_fingertip">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+      <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
       <mass value="0.0015"/>
-      <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+      <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_sensor_green"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
   <joint name="l_little_proximal_joint" type="revolute">
-    <origin rpy="-0.14 0.17 -2.95156384" xyz="-0.0031705239 0.0731417977 0.0376310382"/>
+    <origin rpy="-0.17614801 0.17 -2.95156384" xyz="-0.0031705239 0.0731417977 0.0376310382"/>
     <parent link="l_palm"/>
     <child link="l_little_proximal"/>
     <axis xyz="0 0 1"/>
@@ -660,20 +787,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -695,20 +816,14 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
-      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.0115 0"/>
+      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <cylinder length="0.0162" radius="0.008"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 -0.0036 0"/>
-      <geometry>
-        <sphere radius="0.008"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/phalanx.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -723,21 +838,21 @@
   </joint>
   <link name="l_little_distal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+      <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
       <mass value="0.0050"/>
-      <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+      <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_black"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/distal.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>
@@ -748,21 +863,21 @@
   </joint>
   <link name="l_little_fingertip">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+      <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
       <mass value="0.0015"/>
-      <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+      <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/visual/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="rh8d_sensor_green"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://seed_rh8d_description/meshes/collision/fingertip_sensor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
     </collision>
   </link>

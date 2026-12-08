@@ -31,8 +31,30 @@
        rotated into these frames (CAD x, y, z -> -z, -x, y); centres of
        mass are the meshes' centroids along the chain (the CAD frames sit
        on one face of the hinge, which only shifts the COM along the joint
-       axis). -->
-  <xacro:macro name="rh8d_phalanx_link" params="name mass com_y ixx iyy izz cyl_len cyl_rad cyl_y sph_y">
+       axis). The distal, fingertip pad and thumb base inertials (COM and full
+       tensor) are computed from the CAD solids of their meshes at the masses
+       above; see "Meshes" in INTEGRATION.md. -->
+
+  <!-- Meshes (all mm, in the link frames): meshes/visual/* are tessellated
+       from the RH8D CAD (STEP) export; meshes/collision/* are convex hulls of
+       them (<= 64 vertices each, the PhysX/Isaac hull limit). -->
+  <xacro:property name="rh8d_mesh_dir"   value="package://seed_rh8d_description/meshes"/>
+  <xacro:property name="rh8d_mesh_scale" value="0.001 0.001 0.001"/>
+
+  <!-- One <collision> per convex piece <base>_0 .. <base>_<count-1>.stl -->
+  <xacro:macro name="rh8d_convex_pieces" params="base count i:=0">
+    <xacro:if value="${i &lt; count}">
+      <collision>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
+        <geometry>
+          <mesh filename="${rh8d_mesh_dir}/collision/${base}_${i}.stl" scale="${rh8d_mesh_scale}"/>
+        </geometry>
+      </collision>
+      <xacro:rh8d_convex_pieces base="${base}" count="${count}" i="${i + 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="rh8d_phalanx_link" params="name mass com_y ixx iyy izz">
     <link name="${name}">
       <inertial>
         <origin rpy="0 0 0" xyz="0 ${com_y} 0"/>
@@ -42,51 +64,51 @@
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/phalanx.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
       <collision>
-        <origin rpy="${pi/2} 0 0" xyz="0 ${cyl_y} 0"/>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <cylinder length="${cyl_len}" radius="${cyl_rad}"/>
-        </geometry>
-      </collision>
-      <collision>
-        <origin rpy="0 0 0" xyz="0 ${sph_y} 0"/>
-        <geometry>
-          <sphere radius="${cyl_rad}"/>
+          <mesh filename="${rh8d_mesh_dir}/collision/phalanx.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
       </collision>
     </link>
   </xacro:macro>
 
+  <!-- Distal phalanx: the phalanx body and the fingertip dome. The palm-side
+       sensor pad is the separate fingertip link below; the dome has the pad,
+       grown by 0.3 mm, cut out of it (in the CAD it is a solid cap that also
+       fills the pad's place), so the pad is never covered by dome skin. -->
   <xacro:macro name="rh8d_tip_link" params="name">
     <link name="${name}">
       <inertial>
-        <origin rpy="0 0 0" xyz="0 -0.010 0"/>
+        <origin rpy="0 0 0" xyz="-0.000685 -0.008824 -0.000005"/>
         <mass value="0.0050"/>
-        <inertia ixx="4.06e-07" ixy="0.0" ixz="0.0" iyy="2.54e-07" iyz="0.0" izz="3.86e-07"/>
+        <inertia ixx="3.2006e-07" ixy="-2.1800e-08" ixz="2.2847e-10" iyy="1.3383e-07" iyz="-1.5243e-11" izz="2.8474e-07"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/high_res/tip_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/distal.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
       <collision>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/tip_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/collision/distal.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
       </collision>
     </link>
   </xacro:macro>
 
-  <!-- Fingertip 3D force sensor pad, mounted on a fixed joint so a Gazebo
-       force_torque sensor can be attached to it (the joint is preserved from
-       lumping in rh8d.gazebo.xacro). -->
+  <!-- Fingertip 3D force sensor pad (the whole palm-side pad of the CAD
+       fingertip), mounted on a fixed joint so a Gazebo force_torque sensor
+       can be attached to it (the joint is preserved from lumping in
+       rh8d.gazebo.xacro). The joint frame is unchanged; only the geometry
+       now covers the full pad instead of its round sensing disc. -->
   <xacro:macro name="rh8d_fingertip_sensor" params="prefix finger tip_link">
     <joint name="${prefix}${finger}_fingertip_joint" type="fixed">
       <origin rpy="0 0 -0.35" xyz="0.00674 -0.01638 0"/>
@@ -95,21 +117,21 @@
     </joint>
     <link name="${prefix}${finger}_fingertip">
       <inertial>
-        <origin rpy="0 0 0" xyz="0.0005 0 0"/>
+        <origin rpy="0 0 0" xyz="-0.001574 -0.000167 0.000029"/>
         <mass value="0.0015"/>
-        <inertia ixx="2.0e-08" ixy="0.0" ixz="0.0" iyy="1.0e-08" iyz="0.0" izz="1.0e-08"/>
+        <inertia ixx="3.7908e-08" ixy="-5.3864e-10" ixz="-5.0114e-12" iyy="2.1058e-08" iyz="3.1811e-11" izz="2.2225e-08"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/high_res/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/fingertip_sensor.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_sensor_green"/>
       </visual>
       <collision>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/sensor_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/collision/fingertip_sensor.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
       </collision>
     </link>
@@ -141,8 +163,7 @@
       </xacro:if>
     </joint>
     <xacro:rh8d_phalanx_link name="${prefix}${finger}_proximal" mass="0.00525864" com_y="-0.0114"
-                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"
-                             cyl_len="0.0162" cyl_rad="0.008" cyl_y="-0.0115" sph_y="-0.0036"/>
+                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"/>
 
     <joint name="${prefix}${finger}_medial_joint" type="revolute">
       <origin rpy="0 0 -0.015" xyz="0 -${phalanx_pitch} 0"/>
@@ -156,8 +177,7 @@
       </xacro:if>
     </joint>
     <xacro:rh8d_phalanx_link name="${prefix}${finger}_medial" mass="0.00525864" com_y="-0.0114"
-                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"
-                             cyl_len="0.0162" cyl_rad="0.008" cyl_y="-0.0115" sph_y="-0.0036"/>
+                             ixx="5.63e-07" iyy="1.85e-07" izz="5.34e-07"/>
 
     <joint name="${prefix}${finger}_distal_joint" type="revolute">
       <origin rpy="0 0 0" xyz="0 -${phalanx_pitch} 0"/>
@@ -199,17 +219,23 @@
     </joint>
     <link name="${prefix}thumb_base">
       <inertial>
-        <origin rpy="0 0 0" xyz="0 0 0.01537512"/>
+        <origin rpy="0 0 0" xyz="0.000033 0.000402 0.013552"/>
         <mass value="0.020"/>
-        <inertia ixx="2.06e-06" ixy="0.0" ixz="0.0" iyy="2.06e-06" iyz="0.0" izz="9.6e-07"/>
+        <inertia ixx="1.7820e-06" ixy="-1.0649e-10" ixz="-6.4635e-10" iyy="1.8128e-06" iyz="-1.0472e-07" izz="1.0333e-06"/>
       </inertial>
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/thumb_base_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/thumb_base.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
+      <collision>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
+        <geometry>
+          <mesh filename="${rh8d_mesh_dir}/collision/thumb_base.stl" scale="${rh8d_mesh_scale}"/>
+        </geometry>
+      </collision>
     </link>
 
     <joint name="${prox_joint}" type="revolute">
@@ -229,18 +255,18 @@
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/thumb_phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/thumb_phalanx.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
-      <!-- Slimmer than thumb_medial's, and kept to the distal half of the
-           link: the thumb mount is calibrated per side rather than mirrored,
-           so a volume sized like the medial one clears the palm on the right
-           and sits inside it on the left, jamming the abduction axis. -->
+      <!-- Hull of the distal part of the phalanx only: its base sits inside
+           the palm at every thumb pose (in the CAD too), and the thumb mount
+           is calibrated per side rather than mirrored, so a full hull would
+           jam the abduction axis under self-collision. -->
       <collision>
-        <origin rpy="${pi/2} 0 0" xyz="0 -0.015 0"/>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <cylinder length="0.010" radius="0.0050"/>
+          <mesh filename="${rh8d_mesh_dir}/collision/thumb_proximal.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
       </collision>
     </link>
@@ -265,20 +291,14 @@
       <visual>
         <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <mesh filename="package://seed_rh8d_description/meshes/thumb_phalanx_refac.stl" scale="0.001 0.001 0.001"/>
+          <mesh filename="${rh8d_mesh_dir}/visual/thumb_phalanx.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
         <material name="rh8d_black"/>
       </visual>
       <collision>
-        <origin rpy="${pi/2} 0 0" xyz="0 -0.009 0"/>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
         <geometry>
-          <cylinder length="0.011" radius="0.0074"/>
-        </geometry>
-      </collision>
-      <collision>
-        <origin rpy="0 0 0" xyz="0 -0.004 0"/>
-        <geometry>
-          <sphere radius="0.0074"/>
+          <mesh filename="${rh8d_mesh_dir}/collision/thumb_phalanx.stl" scale="${rh8d_mesh_scale}"/>
         </geometry>
       </collision>
     </link>
