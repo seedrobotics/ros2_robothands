@@ -16,7 +16,10 @@ assets/        rh8d.py: articulation configs, actuator groups, spawn helper
 actuators/     tendon.py: RH8DTendonActuator - flexion motors, tendons, return springs
 mdp/           the hand's action (its 8 motors), real-hand observations,
                actuator randomization, a velocity-abnormal termination
-tasks/         franka_lift: Seed-RH8D-Lift-Franka-v0, Seed-RH8D-Reorient-Franka-v0
+tasks/         franka_lift: Seed-RH8D-{Lift,Reorient}-Franka-v0 (arm in joint space),
+               Seed-RH8D-{Lift,Reorient}-Franka-Cartesian-v0 (arm in Cartesian space)
+               hand_reorient: Seed-RH8D-Reorient-Hand-Yaw-v0, Seed-RH8D-Reorient-Hand-v0
+               (the hand alone, palm up, in-hand reorientation)
 scripts/       build_assets, check_assets, check_hand_sim, check_arm_sim,
                reference_trace, export_deploy
 tests/         the actuator against the ROS sim's CPU model
@@ -126,6 +129,24 @@ relative to it (forward kinematics, pose estimate). Free-space reaches of
 15-20 cm take ~1.1 s. Deployment needs a Cartesian target interface on the
 arm side; `scripts/export_deploy.py` and the ROS runner handle joint-space
 policies only so far.
+
+## In-hand reorientation (the hand alone)
+
+`tasks/hand_reorient` builds on Isaac Lab's reorient template (the Allegro /
+Shadow cube task): the RH8D on a fixed mount, palm up, a ~5 cm cube on its
+palm, a goal orientation re-drawn each time it is reached (within 0.4 rad), the
+template's rewards, and the episode ending when the cube leaves the hand. The
+hand is the same as in the lift task (its 8 motors, the tendon model at 250 Hz,
+real-hand observations for the actor; joint angles, fingertip positions and the
+cube's velocity for the critic). The RH8D has far less finger dexterity than
+the template's hands, so `Seed-RH8D-Reorient-Hand-Yaw-v0` asks only for turns
+about the palm normal; `Seed-RH8D-Reorient-Hand-v0` for any orientation.
+4096 environments take ~3.5 GB of GPU memory (an 8 GB card is enough):
+
+```bash
+uv run --extra rsl-rl --extra ovphysx isaaclab train --rl_library rsl_rl \
+    --task Seed-RH8D-Reorient-Hand-Yaw-v0 physics=ovphysx --num_envs 4096
+```
 
 ## Your arm
 
