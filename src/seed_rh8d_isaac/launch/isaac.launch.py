@@ -36,6 +36,7 @@ from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, LogInfo,
                             OpaqueFunction)
 from launch_ros.actions import Node
+from seed_rh8d_description import hand_model as hm
 
 # expanded URDFs and their USD conversions (SEED_RH8D_ISAAC_CACHE overrides)
 CACHE_DIR = os.environ.get('SEED_RH8D_ISAAC_CACHE',
@@ -145,7 +146,7 @@ def setup(context, *args, **kwargs):
             name='hand_driver_interface', output='screen',
             parameters=[{'topic_prefix': 'L_' if side == 'left' else 'R_',
                          'joint_prefix': jp,
-                         'base_id': 40 if side == 'left' else 30,
+                         'base_id': hm.BASE_ID[side],
                          'finger_coupling': 'independent',
                          'couple_ring_little': couple == 'true',
                          'output': 'motor_commands',

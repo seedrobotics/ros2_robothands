@@ -8,6 +8,7 @@ from launch.substitutions import (Command, FindExecutable, LaunchConfiguration,
 from launch_ros.actions import Node
 from launch_ros.descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from seed_rh8d_description import hand_model as hm
 
 
 def generate_launch_description():
@@ -164,7 +165,7 @@ def generate_launch_description():
                  'joint_prefix': PythonExpression(
                      ["'l_' if '", side, "' == 'left' else 'r_'"]),
                  'base_id': PythonExpression(
-                     ["40 if '", side, "' == 'left' else 30"]),
+                     [f"{hm.BASE_ID['left']} if '", side, f"' == 'left' else {hm.BASE_ID['right']}"]),
                  'finger_coupling': coupling,
                  'couple_ring_little': LaunchConfiguration('couple_ring_little'),
                  'use_sim_time': True}],

@@ -1,7 +1,8 @@
 """RH8D actuation model for the Isaac Sim simulation - no Isaac, no ROS.
 
 Kept free of both so the Isaac-side script and the plain-python unit tests
-import the same code.
+import the same code (the hand's axes and limits come from the pure-python
+seed_rh8d_description.hand_model, found through the sourced workspace).
 
 The hand has 8 actuators, as on the hardware:
 
@@ -40,6 +41,8 @@ limit, the same convention as the coupling node.
 """
 import copy
 import math
+
+from seed_rh8d_description import hand_model as hm
 
 # ── Parameters ──────────────────────────────────────────────────────────────
 # Defaults; config/rh8d_isaac.yaml overrides any of these (deep_merge). Here
@@ -170,37 +173,17 @@ def current_per_effort(cfg):
 
 
 # ── Model ranges ────────────────────────────────────────────────────────────
-# Keep in sync with rh8d_coupling_node, aligned_interface, driver_interface
-# and urdf/rh8d_finger.xacro.
+# From seed_rh8d_description.hand_model, the one copy every node uses (its
+# test checks it against the URDF); the names here are this model's own.
 
-PASSTHROUGH = {  # direct axis -> (rad_min, rad_max)
-    'wrist_rotation_joint': (-1.5708, 1.5708),
-    'wrist_adduction_joint': (-0.7854, 0.7854),
-    'wrist_flexion_joint': (-0.7854, 0.7854),
-    'thumb_adduction_joint': (-0.6, 0.7854),
-}
-
-PHALANX_LOWER = 0.0        # urdf/rh8d_finger.xacro: a finger can't bend back past straight
-LIMIT_MARGIN = 0.03        # closure 1.0 stops this far short of each upper limit
-FINGERS = ('thumb', 'index', 'middle', 'ring', 'little')
-SEGMENTS = ('proximal', 'medial', 'distal')
-UPPER = {
-    'thumb': (0.8, 1.57, 0.4),
-    'index': (1.57, 1.57, 1.0),
-    'middle': (1.57, 1.57, 1.0),
-    'ring': (1.57, 1.57, 1.0),
-    'little': (1.57, 1.57, 1.0),
-}
-# flexion motor axis -> fingers whose tendons it winds
-FLEXION_MOTORS = {
-    'thumb_flexion_joint': ('thumb',),
-    'index_flexion_joint': ('index',),
-    'middle_flexion_joint': ('middle',),
-    'ring_little_flexion_joint': ('ring', 'little'),
-}
-# all eight motor axes in bus order (driver YAMLs: main board, then these)
-MOTOR_AXES = list(PASSTHROUGH) + list(FLEXION_MOTORS)
-
+PASSTHROUGH = hm.PASSTHROUGH          # direct axis -> (rad_min, rad_max)
+PHALANX_LOWER = hm.PHALANX_LOWER      # a finger can't bend back past straight
+LIMIT_MARGIN = hm.LIMIT_MARGIN        # closure 1.0 stops this far short of each upper limit
+FINGERS = hm.FINGERS
+SEGMENTS = hm.SEGMENTS
+UPPER = hm.PHALANX_UPPER              # finger -> (proximal, medial, distal) upper limits
+FLEXION_MOTORS = hm.FLEXION_MOTORS    # flexion motor axis -> fingers whose tendons it winds
+MOTOR_AXES = hm.MOTOR_AXES            # all eight motor axes in bus order
 
 def clamp(v, lo, hi):
     return min(max(v, lo), hi)

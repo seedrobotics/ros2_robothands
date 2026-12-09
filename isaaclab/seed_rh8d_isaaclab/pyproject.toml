@@ -1,0 +1,30 @@
+[build-system]
+requires = ["uv_build>=0.12.6,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "seed_rh8d_isaaclab"
+version = "0.1.0"
+description = "The Seed Robotics RH8D hand for Isaac Lab: asset, tendon actuator, hardware-matched MDP terms and a Franka example."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Seed Robotics" }]
+requires-python = ">=3.12,<3.13"
+dependencies = ["isaaclab", "isaaclab-isaacsim", "isaaclab-ov", "isaaclab-tasks", "isaaclab-rl"]
+
+[project.entry-points."isaaclab.tasks"]
+seed_rh8d_isaaclab = "seed_rh8d_isaaclab.tasks"
+
+[tool.uv.build-backend]
+module-name = "seed_rh8d_isaaclab"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: no simulator",
+    "integration: drives the simulator",
+]

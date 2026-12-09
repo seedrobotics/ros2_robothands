@@ -15,6 +15,7 @@
   <depend>sensor_msgs</depend>
   <depend>trajectory_msgs</depend>
   <depend>seed_hand_msgs</depend>
+  <exec_depend>seed_rh8d_description</exec_depend>  <!-- hand_model: the axes and joint ranges -->
   <depend>dynamixel_sdk</depend>
 
   <exec_depend>python3-serial</exec_depend>

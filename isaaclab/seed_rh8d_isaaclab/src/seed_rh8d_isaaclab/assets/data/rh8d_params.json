@@ -1,0 +1,194 @@
+{
+  "hand": {
+    "fingers": [
+      "thumb",
+      "index",
+      "middle",
+      "ring",
+      "little"
+    ],
+    "flexion_motors": {
+      "index_flexion_joint": [
+        "index"
+      ],
+      "middle_flexion_joint": [
+        "middle"
+      ],
+      "ring_little_flexion_joint": [
+        "ring",
+        "little"
+      ],
+      "thumb_flexion_joint": [
+        "thumb"
+      ]
+    },
+    "limit_margin": 0.03,
+    "motor_axes": [
+      "wrist_rotation_joint",
+      "wrist_adduction_joint",
+      "wrist_flexion_joint",
+      "thumb_adduction_joint",
+      "thumb_flexion_joint",
+      "index_flexion_joint",
+      "middle_flexion_joint",
+      "ring_little_flexion_joint"
+    ],
+    "passthrough": {
+      "thumb_adduction_joint": [
+        -0.6,
+        0.7854
+      ],
+      "wrist_adduction_joint": [
+        -0.7854,
+        0.7854
+      ],
+      "wrist_flexion_joint": [
+        -0.7854,
+        0.7854
+      ],
+      "wrist_rotation_joint": [
+        -1.5708,
+        1.5708
+      ]
+    },
+    "phalanx_lower": 0.0,
+    "phalanx_upper": {
+      "index": [
+        1.57,
+        1.57,
+        1.0
+      ],
+      "little": [
+        1.57,
+        1.57,
+        1.0
+      ],
+      "middle": [
+        1.57,
+        1.57,
+        1.0
+      ],
+      "ring": [
+        1.57,
+        1.57,
+        1.0
+      ],
+      "thumb": [
+        0.8,
+        1.57,
+        0.4
+      ]
+    },
+    "segments": [
+      "proximal",
+      "medial",
+      "distal"
+    ]
+  },
+  "model": {
+    "contact": {
+      "contact_offset": 0.002,
+      "friction_links": 1.2,
+      "friction_pads": 1.5,
+      "palm_decomposition": {
+        "error_percentage": 2.0,
+        "max_hulls": 64,
+        "shrink_wrap": true,
+        "voxel_resolution": 2000000
+      },
+      "rest_offset": 0.0
+    },
+    "flexion_motor": {
+      "max_speed": 2.0,
+      "response_time": 0.04,
+      "stall_current": 1750.0,
+      "stall_tension": 0.42
+    },
+    "palm_ir": {
+      "max_range": 0.254,
+      "min_range": 0.003,
+      "no_echo": 0.255
+    },
+    "physics": {
+      "armature": 0.0001,
+      "hz": 1000.0,
+      "position_iterations": 32,
+      "velocity_iterations": 4
+    },
+    "servos": {
+      "thumb_adduction_joint": {
+        "damping": 0.15,
+        "max_effort": 0.42,
+        "max_speed": 8.1,
+        "stall_current": 1750.0,
+        "stiffness": 6.0
+      },
+      "wrist_adduction_joint": {
+        "damping": 4.0,
+        "max_effort": 0.63,
+        "max_speed": 9.5,
+        "stall_current": 1600.0,
+        "stiffness": 100.0
+      },
+      "wrist_flexion_joint": {
+        "damping": 4.0,
+        "max_effort": 0.63,
+        "max_speed": 9.5,
+        "stall_current": 1600.0,
+        "stiffness": 100.0
+      },
+      "wrist_rotation_joint": {
+        "damping": 4.0,
+        "max_effort": 0.63,
+        "max_speed": 9.5,
+        "stall_current": 1600.0,
+        "stiffness": 100.0
+      }
+    },
+    "springs": {
+      "fingers": {
+        "damping": [
+          0.0052,
+          0.0021,
+          0.00082
+        ],
+        "preload": [
+          0.008,
+          0.013,
+          0.0128
+        ],
+        "stiffness": [
+          0.01,
+          0.0065,
+          0.004
+        ]
+      },
+      "thumb": {
+        "damping": [
+          0.0052,
+          0.0021,
+          0.00082
+        ],
+        "preload": [
+          0.008,
+          0.013,
+          0.0128
+        ],
+        "stiffness": [
+          0.01,
+          0.0065,
+          0.004
+        ]
+      }
+    },
+    "tendon": {
+      "damping": 0.02,
+      "gearing": [
+        1.0,
+        0.65,
+        0.4
+      ],
+      "stiffness": 20.0
+    }
+  }
+}

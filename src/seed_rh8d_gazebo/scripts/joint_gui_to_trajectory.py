@@ -21,6 +21,7 @@ from std_msgs.msg import String
 from control_msgs.msg import JointTrajectoryControllerState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration
+from seed_rh8d_description import hand_model as hm
 
 
 class GuiToTrajectory(Node):
@@ -28,7 +29,7 @@ class GuiToTrajectory(Node):
     def __init__(self):
         super().__init__('joint_gui_to_trajectory')
         self.tfs = self.declare_parameter('time_from_start', 0.2).value
-        self.margin = self.declare_parameter('limit_margin', 0.03).value
+        self.margin = self.declare_parameter('limit_margin', hm.LIMIT_MARGIN).value
         self.joints = None
         self.limits = {}
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)

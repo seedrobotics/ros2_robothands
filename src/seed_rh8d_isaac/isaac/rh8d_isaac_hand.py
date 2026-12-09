@@ -132,6 +132,111 @@ def import_urdf(urdf_path, cache_dir, package_paths, log=print):
 
 # ── The hand ────────────────────────────────────────────────────────────────
 
+def configure_hand_prims(stage, root_path, cfg, prefix, material_scope):
+    """Bake the hand's physics settings into an imported robot - the hand on
+    its own, or mounted on an arm (only links named <prefix>* are touched):
+
+      collider approximations  convex hulls; the concave palm (a cup the
+                               fingers curl into) and forearm (the fork the
+                               palm swings in - as one hull it stops wrist
+                               adduction at ~0.3 rad) as one hull per convex
+                               piece when the description splits them, else
+                               a convex decomposition of their one mesh
+      contact offsets          cfg['contact'] contact / rest offset
+      physics materials        rubber pads vs plastic shells, defined under
+                               material_scope (inside the robot when the
+                               result is saved as an asset)
+      contact reporting        on the five fingertip pads
+      palm / forearm filter    their convex pieces touch at ~0.3 rad of wrist
+                               adduction (of 0.785) where the exact meshes
+                               clear, so that pair doesn't collide; the joint
+                               limits are the wrist's range
+
+    Collider approximations live on the colliders, which the importer puts
+    inside instanceable prims: everything under root_path is de-instanced.
+    cfg: a merged parameter set (rh8d_model.DEFAULTS). Returns (joints,
+    links): name -> prim path of every joint / rigid body under root_path.
+    """
+    root = stage.GetPrimAtPath(root_path)
+    if not root.IsValid():
+        raise RuntimeError(f'robot prim {root_path} missing')
+    while True:   # collect first: de-instancing recomposes the stage
+        instances = [p for p in Usd.PrimRange(root) if p.IsInstance()]
+        if not instances:
+            break
+        for prim in instances:
+            prim.SetInstanceable(False)
+
+    joints, links = {}, {}
+    for prim in Usd.PrimRange(root):
+        if prim.IsA(UsdPhysics.Joint):
+            joints[prim.GetName()] = prim.GetPath().pathString
+        if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+            links[prim.GetName()] = prim.GetPath().pathString
+    hand = {n: p for n, p in links.items() if n.startswith(prefix)}
+    if not hand:
+        raise RuntimeError(f'no links named {prefix}* under {root_path}')
+
+    c = cfg['contact']
+
+    def material(path, mu):
+        mat = UsdShade.Material.Define(stage, path)
+        api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
+        api.CreateStaticFrictionAttr(mu)
+        api.CreateDynamicFrictionAttr(mu)
+        api.CreateRestitutionAttr(0.0)
+        return mat
+
+    shell = material(f'{material_scope}/{prefix}rh8d_shell', c['friction_links'])
+    pad = material(f'{material_scope}/{prefix}rh8d_pad', c['friction_pads'])
+    pads = {f'{prefix}{f}_fingertip' for f in model.FINGERS}
+    concave = {f'{prefix}palm', f'{prefix}forearm'}
+    d = c['palm_decomposition']
+
+    def own_colliders(link):
+        for sub in Usd.PrimRange(link):
+            if sub != link and sub.HasAPI(UsdPhysics.RigidBodyAPI):
+                continue        # a child link's colliders are its own
+            if sub.HasAPI(UsdPhysics.CollisionAPI):
+                yield sub
+
+    for name, path in hand.items():
+        link = stage.GetPrimAtPath(path)
+        meshes = [s for s in own_colliders(link) if s.IsA(UsdGeom.Mesh)]
+        # a concave link whose collision the description already splits into convex pieces
+        # (meshes/collision/<link>_0..N): one hull per piece is exact - decomposing each piece
+        # again made the Franka task's physics 1.8x slower
+        presplit = len(meshes) > 1
+        for sub in own_colliders(link):
+            if sub.IsA(UsdGeom.Mesh):
+                mc = UsdPhysics.MeshCollisionAPI.Apply(sub)
+                if name in concave and not presplit:
+                    mc.CreateApproximationAttr().Set('convexDecomposition')
+                    cd = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(sub)
+                    cd.CreateErrorPercentageAttr(float(d['error_percentage']))
+                    cd.CreateMaxConvexHullsAttr(int(d['max_hulls']))
+                    cd.CreateVoxelResolutionAttr(int(d['voxel_resolution']))
+                    cd.CreateShrinkWrapAttr(bool(d['shrink_wrap']))
+                else:
+                    mc.CreateApproximationAttr().Set('convexHull')
+            pc = PhysxSchema.PhysxCollisionAPI.Apply(sub)
+            pc.CreateContactOffsetAttr(c['contact_offset'])
+            pc.CreateRestOffsetAttr(c['rest_offset'])
+            UsdShade.MaterialBindingAPI.Apply(sub).Bind(
+                pad if name in pads else shell, UsdShade.Tokens.strongerThanDescendants, 'physics')
+
+    for name in pads:
+        if name in links:
+            PhysxSchema.PhysxContactReportAPI.Apply(
+                stage.GetPrimAtPath(links[name])).CreateThresholdAttr(0.0)
+
+    palm, forearm = f'{prefix}palm', f'{prefix}forearm'
+    if palm in links and forearm in links:
+        fp = UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(links[palm]))
+        fp.CreateFilteredPairsRel().AddTarget(links[forearm])
+    return joints, links
+
+
 class HandSim:
 
     _fabric_sync = False       # set by configure_app(render=True)
@@ -211,48 +316,10 @@ class HandSim:
         return stage
 
     def _configure_hand(self, stage):
-        root = stage.GetPrimAtPath(self.prim_path)
-        if not root.IsValid():
-            raise RuntimeError(f'hand prim {self.prim_path} missing')
-
-        # Collider approximations are authored on the colliders themselves,
-        # which the importer put inside instanceable prims: de-instance.
-        while True:   # collect first: de-instancing recomposes the stage
-            instances = [p for p in Usd.PrimRange(root) if p.IsInstance()]
-            if not instances:
-                break
-            for prim in instances:
-                prim.SetInstanceable(False)
-
-        art_root = None
-        for prim in Usd.PrimRange(root):
-            name = prim.GetName()
-            if prim.IsA(UsdPhysics.Joint):
-                self.joints[name] = prim.GetPath().pathString
-            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
-                self.links[name] = prim.GetPath().pathString
-            if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
-                art_root = prim
-            if prim.HasAPI(UsdPhysics.CollisionAPI) and prim.IsA(UsdGeom.Mesh):
-                mc = UsdPhysics.MeshCollisionAPI.Apply(prim)
-                # Concave links, where a single hull would fill in the shape
-                # another link moves inside: the palm (a cup the fingers curl
-                # into) and the forearm (the fork the palm swings in - as one
-                # hull it stops wrist adduction at ~0.3 rad).
-                if 'palm' in name or 'forearm' in name:
-                    mc.CreateApproximationAttr().Set('convexDecomposition')
-                    d = self.cfg['contact']['palm_decomposition']
-                    cd = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(prim)
-                    cd.CreateErrorPercentageAttr(float(d['error_percentage']))
-                    cd.CreateMaxConvexHullsAttr(int(d['max_hulls']))
-                    cd.CreateVoxelResolutionAttr(int(d['voxel_resolution']))
-                    cd.CreateShrinkWrapAttr(bool(d['shrink_wrap']))
-                else:
-                    mc.CreateApproximationAttr().Set('convexHull')
-            if prim.HasAPI(UsdPhysics.CollisionAPI):
-                pc = PhysxSchema.PhysxCollisionAPI.Apply(prim)
-                pc.CreateContactOffsetAttr(self.cfg['contact']['contact_offset'])
-                pc.CreateRestOffsetAttr(self.cfg['contact']['rest_offset'])
+        self.joints, self.links = configure_hand_prims(
+            stage, self.prim_path, self.cfg, self.p, '/World/PhysicsMaterials')
+        art_root = next((p for p in Usd.PrimRange(stage.GetPrimAtPath(self.prim_path))
+                         if p.HasAPI(UsdPhysics.ArticulationRootAPI)), None)
         if art_root is None:
             raise RuntimeError('no articulation root in the imported hand')
         self.art_root_path = art_root.GetPath().pathString
@@ -272,21 +339,7 @@ class HandSim:
         pa.CreateSleepThresholdAttr(0.0)
         pa.CreateStabilizationThresholdAttr(0.0)
 
-        self._physics_materials(stage)
         self._author_drives(stage)
-
-        for f in model.FINGERS:
-            pad = stage.GetPrimAtPath(self.links[self.pad_link(f)])
-            PhysxSchema.PhysxContactReportAPI.Apply(pad).CreateThresholdAttr(0.0)
-
-        # Palm vs forearm: the wrist's joint limits are its range. Their
-        # convex pieces touch at ~0.3 rad of wrist adduction (of 0.785),
-        # where Gazebo's exact meshes still clear, so the pair doesn't
-        # collide; the forearm still does with everything else.
-        palm, forearm = f'{self.p}palm', f'{self.p}forearm'
-        if palm in self.links and forearm in self.links:
-            fp = UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(self.links[palm]))
-            fp.CreateFilteredPairsRel().AddTarget(self.links[forearm])
 
         # The hand is mounted with its forearm base at z = 0: keep the ground
         # from grabbing the forearm (its collider reaches just below z = 0).
@@ -297,31 +350,6 @@ class HandSim:
                 if link in self.links:
                     fp = UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(self.links[link]))
                     fp.CreateFilteredPairsRel().SetTargets(ground)
-
-    def _physics_materials(self, stage):
-        c = self.cfg['contact']
-
-        def material(path, mu):
-            mat = UsdShade.Material.Define(stage, path)
-            api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
-            api.CreateStaticFrictionAttr(mu)
-            api.CreateDynamicFrictionAttr(mu)
-            api.CreateRestitutionAttr(0.0)
-            return mat
-
-        shell = material('/World/PhysicsMaterials/rh8d_shell', c['friction_links'])
-        pad = material('/World/PhysicsMaterials/rh8d_pad', c['friction_pads'])
-        pads = {self.pad_link(f) for f in model.FINGERS}
-        for name, path in self.links.items():
-            prim = stage.GetPrimAtPath(path)
-            for sub in Usd.PrimRange(prim):
-                # bind on each collider of this link only (not child links)
-                if sub != prim and sub.HasAPI(UsdPhysics.RigidBodyAPI):
-                    continue
-                if sub.HasAPI(UsdPhysics.CollisionAPI):
-                    UsdShade.MaterialBindingAPI.Apply(sub).Bind(
-                        pad if name in pads else shell,
-                        UsdShade.Tokens.strongerThanDescendants, 'physics')
 
     def _author_drives(self, stage):
         """USD-side drive values (angular drives are per degree in USD)."""

@@ -20,6 +20,7 @@ Tested with ROS 2 Jazzy on Ubuntu 24.04.
 | `seed_rh8d_description` | URDF/xacro model of the RH8D (left and right), meshes, RViz visualization |
 | `seed_rh8d_gazebo` | Gazebo (gz-sim) simulation: world, ros2_control configs, sim helper nodes |
 | `seed_rh8d_isaac` | Isaac Sim simulation: tendon-driven underactuated fingers, fingertip 3D force sensors, same ROS interface |
+| `seed_rh8d_policy` | Runs Isaac Lab-trained policies on a real or simulated arm + RH8D (see `isaaclab/seed_rh8d_isaaclab` for training: hand asset, GPU tendon actuator, Franka example) |
 | `dynamixel_sdk` | Bundled ROBOTIS Dynamixel SDK Python bindings (the apt package is C++ only) |
 | `rokoko_glove_control` | Teleoperation from a Rokoko Smartglove: reads the hand solver, publishes `motor_commands` |
 
@@ -276,7 +277,7 @@ the left hand):
 ```bash
 colcon test --packages-select \
     seed_rh8d_description seed_rh8d_gazebo seed_rh8d_isaac seed_hand_bringup \
-    rokoko_glove_control
+    rokoko_glove_control seed_rh8d_policy
 colcon test-result --all --verbose
 ```
 

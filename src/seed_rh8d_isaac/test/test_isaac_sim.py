@@ -158,11 +158,11 @@ class Probe(Node):
 
     def closure(self, finger):
         """Tendon taken up / travel, as the simulator's tendon model counts it."""
-        lower = rh8d_model.PHALANX_LOWER
-        uppers = {'thumb': (0.8, 1.57, 0.4)}.get(finger, (1.57, 1.57, 1.0))
-        q = [self.joints[f'{P}{finger}_{s}_joint'] for s in ('proximal', 'medial', 'distal')]
+        lower, margin = rh8d_model.PHALANX_LOWER, rh8d_model.LIMIT_MARGIN
+        uppers = rh8d_model.UPPER[finger]
+        q = [self.joints[f'{P}{finger}_{s}_joint'] for s in rh8d_model.SEGMENTS]
         return (sum(g * (x - lower) for g, x in zip(GEARING, q))
-                / sum(g * (u - 0.03 - lower) for g, u in zip(GEARING, uppers)))
+                / sum(g * (u - margin - lower) for g, u in zip(GEARING, uppers)))
 
     def phalanges(self, finger):
         return [self.joints[f'{P}{finger}_{s}_joint'] for s in ('proximal', 'medial', 'distal')]

@@ -40,6 +40,8 @@ from std_msgs.msg import String
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from builtin_interfaces.msg import Duration
 
+from seed_rh8d_description import hand_model as hm
+
 
 def clamp(v, lo, hi):
     return min(max(v, lo), hi)
@@ -61,33 +63,20 @@ class CouplingNode(Node):
         self.tfs = self.declare_parameter('time_from_start', 0.08).value
         # Commands stay this far inside the joint limits: dartsim pins joints
         # that park exactly ON a limit (they stay stuck until knocked free).
-        self.margin = self.declare_parameter('limit_margin', 0.03).value
+        self.margin = self.declare_parameter('limit_margin', hm.LIMIT_MARGIN).value
         self.normalized = self.declare_parameter('normalized_fingers', True).value
 
-        finger = lambda f: [(f'{p}{f}_proximal_joint', 1.57),
-                            (f'{p}{f}_medial_joint', 1.57),
-                            (f'{p}{f}_distal_joint', 1.0)]
-        thumb = [(f'{p}thumb_proximal_joint', 0.8),
-                 (f'{p}thumb_medial_joint', 1.57),
-                 (f'{p}thumb_distal_joint', 0.4)]
+        def finger(f):
+            return [(p + joint, upper) for joint, upper in hm.chain(f)]
         # motor axis -> list of chains it drives (ring+little share one tendon)
-        self.groups = {
-            f'{p}thumb_flexion_joint': [thumb],
-            f'{p}index_flexion_joint': [finger('index')],
-            f'{p}middle_flexion_joint': [finger('middle')],
-        }
-        if couple:
-            self.groups[f'{p}ring_little_flexion_joint'] = [finger('ring'), finger('little')]
-        else:
+        self.groups = {p + axis: [finger(f) for f in fingers]
+                       for axis, fingers in hm.FLEXION_MOTORS.items()}
+        if not couple:
+            del self.groups[f'{p}ring_little_flexion_joint']
             self.groups[f'{p}ring_flexion_joint'] = [finger('ring')]
             self.groups[f'{p}little_flexion_joint'] = [finger('little')]
         # direct axes with their limits
-        self.passthrough = {
-            f'{p}wrist_rotation_joint': (-1.5708, 1.5708),
-            f'{p}wrist_adduction_joint': (-0.7854, 0.7854),
-            f'{p}wrist_flexion_joint': (-0.7854, 0.7854),
-            f'{p}thumb_adduction_joint': (-0.6, 0.7854),
-        }
+        self.passthrough = {p + axis: rng for axis, rng in hm.PASSTHROUGH.items()}
         # full tendon travel of each flexion axis (limit margins excluded) -
         # the scale of a normalized 0..1 command
         self.travel = {motor: sum(u - self.margin for _, u in chains[0])

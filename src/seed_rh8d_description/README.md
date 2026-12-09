@@ -123,11 +123,32 @@ ros2 launch seed_rh8d_gazebo gazebo.launch.py side:=left finger_coupling:=mimic
 The model emits the sim-specific parts (gz sensors, contact params,
 gz_ros2_control plugin) only with `use_gazebo:=true`, which that launch sets.
 
+## The hand model in Python (`hand_model`)
+
+The hand's motor axes and joint ranges, for every node in the workspace,
+in one copy:
+
+```python
+from seed_rh8d_description import hand_model as hm
+hm.PASSTHROUGH        # direct axis -> (lower, upper) rad: the wrist, thumb abduction
+hm.FLEXION_MOTORS     # flexion axis -> the fingers whose tendons it winds
+hm.PHALANX_UPPER      # finger -> (proximal, medial, distal) upper limits
+hm.PHALANX_LOWER, hm.LIMIT_MARGIN
+hm.MOTOR_AXES, hm.BUS_ORDER, hm.BASE_ID, hm.TICK_MAX
+hm.chain('index')     # [('index_proximal_joint', 1.57), ...]
+```
+
+The coupling node, the real hand's `aligned_interface`, the simulations'
+`driver_interface`, the Isaac model and the glove node all use it.
+`test/test_hand_model.py` checks it against the URDF the xacro generates,
+so a joint limit changed in the xacro must be changed there too.
+
 ## Tests
 
 `colcon test` expands the xacro for all side × coupling combinations
 (plus the Gazebo variants) and runs `check_urdf` on the result
-(`test/validate_urdf.sh`, also runnable standalone).
+(`test/validate_urdf.sh`, also runnable standalone), and checks
+`hand_model` against the generated URDF (`test/test_hand_model.py`).
 
 ## Changes vs. the original NICOL URDFs
 

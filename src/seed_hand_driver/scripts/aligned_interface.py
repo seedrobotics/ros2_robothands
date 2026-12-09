@@ -41,26 +41,12 @@ from trajectory_msgs.msg import JointTrajectory
 
 from seed_hand_msgs.msg import (AllJoints, AllMainBoards, JointListSetSpeedPos,
                                 JointSetSpeedPos)
+from seed_rh8d_description import hand_model as hm
 
-# model ranges of the aligned units (keep in sync with rh8d_coupling_node)
-PASSTHROUGH = {  # axis -> (rad_min, rad_max)
-    'wrist_rotation_joint': (-1.5708, 1.5708),
-    'wrist_adduction_joint': (-0.7854, 0.7854),
-    'wrist_flexion_joint': (-0.7854, 0.7854),
-    'thumb_adduction_joint': (-0.6, 0.7854),
-}
-# flexion axis -> phalanx chains it drives: (joint suffix, upper limit)
-_finger = lambda f: [(f'{f}_proximal_joint', 1.57),
-                     (f'{f}_medial_joint', 1.57),
-                     (f'{f}_distal_joint', 1.0)]
-CHAINS = {
-    'thumb_flexion_joint': [[('thumb_proximal_joint', 0.8),
-                             ('thumb_medial_joint', 1.57),
-                             ('thumb_distal_joint', 0.4)]],
-    'index_flexion_joint': [_finger('index')],
-    'middle_flexion_joint': [_finger('middle')],
-    'ring_little_flexion_joint': [_finger('ring'), _finger('little')],
-}
+# the aligned units' ranges: direct axis -> (rad_min, rad_max)
+PASSTHROUGH = hm.PASSTHROUGH
+# flexion axis -> phalanx chains it drives: [(joint suffix, upper limit)]
+CHAINS = {axis: hm.chains(axis) for axis in hm.FLEXION_MOTORS}
 
 
 # palm IR sensor: 3..254 mm, 255 = nothing in range (as the simulations)

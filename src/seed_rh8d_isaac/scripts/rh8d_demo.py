@@ -37,18 +37,13 @@ from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from seed_hand_msgs.msg import (AllJoints, AllMainBoards, JointListSetSpeedPos,
                                 JointSetSpeedPos)
+from seed_rh8d_description import hand_model as hm
 
-FINGERS = ('thumb', 'index', 'middle', 'ring', 'little')
-SEGMENTS = ('proximal', 'medial', 'distal')
-DIRECT = ('wrist_rotation_joint', 'wrist_adduction_joint', 'wrist_flexion_joint',
-          'thumb_adduction_joint')
-FLEXION = ('thumb_flexion_joint', 'index_flexion_joint', 'middle_flexion_joint',
-           'ring_little_flexion_joint')
-MOTOR_OF = {'thumb': 'thumb_flexion_joint', 'index': 'index_flexion_joint',
-            'middle': 'middle_flexion_joint', 'ring': 'ring_little_flexion_joint',
-            'little': 'ring_little_flexion_joint'}
-LOWER, MARGIN = 0.0, 0.03                    # phalanx open stop, closure-1 margin
-UPPER = {'thumb': (0.8, 1.57, 0.4)}          # others: (1.57, 1.57, 1.0)
+FINGERS = hm.FINGERS
+SEGMENTS = hm.SEGMENTS
+DIRECT = tuple(hm.PASSTHROUGH)                # wrist and thumb abduction: radians
+FLEXION = tuple(hm.FLEXION_MOTORS)            # tendon motors: closure 0..1
+MOTOR_OF = hm.MOTOR_OF                        # finger -> its flexion motor
 GRAB_MA = 300                                # user_sample_7's "stressed" current
 ME = 'rh8d_demo'                             # tags our own motor_commands
 
@@ -114,11 +109,6 @@ class Hand(Node):
 
     def phalanges(self, finger):
         return [self.joints[f'{self.p}{finger}_{s}_joint'] for s in SEGMENTS]
-
-    def closure(self, finger):
-        uppers = UPPER.get(finger, (1.57, 1.57, 1.0))
-        return (sum(q - LOWER for q in self.phalanges(finger))
-                / sum(u - MARGIN - LOWER for u in uppers))
 
     def pad(self, finger):
         fx, fy, fz = self.pads.get(finger, (0.0, 0.0, 0.0))

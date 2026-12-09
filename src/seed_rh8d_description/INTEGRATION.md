@@ -212,5 +212,8 @@ embedding the hand in your own Isaac scene, the same notes apply:
   do not wrap like a tendon finger; `seed_rh8d_isaac` applies the tendon
   explicitly instead.
 - The palm and forearm collisions are already split into convex pieces
-  (`meshes/collision/`), so PhysX's own decomposition of them reproduces
-  those pieces.
+  (`meshes/collision/`): give each piece a **convex hull**, not a convex
+  decomposition. A hull reproduces a convex piece exactly; decomposing the
+  27 pieces again made 4096 Franka + hand environments' physics 1.8x
+  slower. `seed_rh8d_isaac` uses hulls for split links and decomposes a
+  link only when it has a single concave mesh.

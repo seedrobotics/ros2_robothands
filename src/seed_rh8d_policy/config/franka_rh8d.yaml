@@ -1,0 +1,15 @@
+# The Franka + RH8D example (seed_rh8d_isaaclab task Seed-RH8D-Lift-Franka-v0).
+# Adjust the arm topics to your controller setup.
+rh8d_policy_runner:
+  ros__parameters:
+    side: right
+    root_frame: panda_link0            # the frame the policy's poses are in (the arm's base)
+    arm_joint_states: /joint_states
+    arm_command: /arm_position_controller/commands
+    arm_command_type: array            # array: Float64MultiArray (forward position controller)
+                                       # trajectory: JointTrajectory, one point per policy step
+    object_pose: /object_pose          # your pose estimator, geometry_msgs/PoseStamped
+    target_pose: /target_pose          # optional; else target_position (root frame, m)
+    target_position: [0.5, 0.0, 0.45]
+    stale_timeout: 0.2                 # s; commands stop when an input is older
+    arm_clip: 1.0                      # |action| bound for the arm (0.1 rad per step)

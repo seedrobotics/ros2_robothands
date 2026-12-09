@@ -63,31 +63,17 @@ from seed_hand_msgs.msg import (
     JointListSetSpeedPos, JointListSetStiffness,
     ClearHWError, SetShutdownCond,
 )
+from seed_rh8d_description import hand_model as hm
 
-# model ranges of the aligned units (keep in sync with rh8d_coupling_node
-# and seed_hand_driver/scripts/aligned_interface.py)
-PASSTHROUGH = {  # axis -> (rad_min, rad_max)
-    'wrist_rotation_joint': (-1.5708, 1.5708),
-    'wrist_adduction_joint': (-0.7854, 0.7854),
-    'wrist_flexion_joint': (-0.7854, 0.7854),
-    'thumb_adduction_joint': (-0.6, 0.7854),
-}
-# flexion axis -> phalanx chains it drives: (joint suffix, upper limit)
-_finger = lambda f: [(f'{f}_proximal_joint', 1.57),
-                     (f'{f}_medial_joint', 1.57),
-                     (f'{f}_distal_joint', 1.0)]
-CHAINS = {
-    'thumb_flexion_joint': [[('thumb_proximal_joint', 0.8),
-                             ('thumb_medial_joint', 1.57),
-                             ('thumb_distal_joint', 0.4)]],
-    'index_flexion_joint': [_finger('index')],
-    'middle_flexion_joint': [_finger('middle')],
-    'ring_little_flexion_joint': [_finger('ring'), _finger('little')],
-}
+# the aligned units' ranges (seed_rh8d_description.hand_model, shared with
+# aligned_interface and rh8d_coupling_node): direct axis -> (rad_min, rad_max)
+PASSTHROUGH = hm.PASSTHROUGH
+# flexion axis -> phalanx chains it drives: [(joint suffix, upper limit)]
+CHAINS = {axis: hm.chains(axis) for axis in hm.FLEXION_MOTORS}
 # bus IDs, as laid out in the driver YAMLs: main board then the 8 motors
-BUS_ORDER = ['main_board'] + list(PASSTHROUGH) + list(CHAINS)
+BUS_ORDER = hm.BUS_ORDER
 
-RAW_POS_MAX = 4095
+RAW_POS_MAX = hm.TICK_MAX
 RAW_SPEED_MAX = 1023
 DEFAULT_STIFFNESS = 8
 SECURITY_PERIOD = 30.0   # s between two clear_error / stiffness writes
@@ -141,7 +127,7 @@ class DriverInterface(Node):
         super().__init__('hand_driver_interface')
         self.tp = self.declare_parameter('topic_prefix', 'R_').value
         self.jp = self.declare_parameter('joint_prefix', 'r_').value
-        base_id = self.declare_parameter('base_id', 30).value
+        base_id = self.declare_parameter('base_id', hm.BASE_ID['right']).value
         self.frequency = float(self.declare_parameter('frequency', 50.0).value)
         coupling = self.declare_parameter('finger_coupling', 'mimic').value
         self.couple_rl = self.declare_parameter('couple_ring_little', True).value
@@ -152,7 +138,7 @@ class DriverInterface(Node):
             'trajectory_topic', 'hand_controller/joint_trajectory').value
         # Commands stay this far inside the joint limits: dartsim pins joints
         # that park exactly ON a limit (see rh8d_coupling_node).
-        self.margin = self.declare_parameter('limit_margin', 0.03).value
+        self.margin = self.declare_parameter('limit_margin', hm.LIMIT_MARGIN).value
         self.tfs = self.declare_parameter('time_from_start', 0.08).value
         # device speed units (0..1023) per aligned-unit/s, as in
         # aligned_interface; 0 = ignore target_speed and move at full rate.

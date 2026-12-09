@@ -65,6 +65,7 @@ for _candidate in (_HERE, _HERE.parent / 'rokoko_glove_control'):
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
+from seed_rh8d_description import hand_model as hm
 
 import rh8d_mapping
 import rgmp_client_rh8d
@@ -73,18 +74,9 @@ from hand_joints import (TWIST_AXIS, WRIST_SIGNS, Calibration, q_normalize,
 from rgmp_client_rh8d import DEFAULT_CALIBRATION, SOLVER_PORT, HandReader
 
 #: Aligned-unit range of every motor axis, without the joint prefix. These are
-#: the model's joint limits; test/test_glove_mapping.py checks them against
-#: the URDF so this copy cannot drift from rh8d_macro.xacro.
-AXIS_RANGES = {
-    'wrist_rotation_joint': (-1.5708, 1.5708),
-    'wrist_adduction_joint': (-0.7854, 0.7854),
-    'wrist_flexion_joint': (-0.7854, 0.7854),
-    'thumb_adduction_joint': (-0.6, 0.7854),
-    'thumb_flexion_joint': (0.0, 1.0),
-    'index_flexion_joint': (0.0, 1.0),
-    'middle_flexion_joint': (0.0, 1.0),
-    'ring_little_flexion_joint': (0.0, 1.0),
-}
+#: each motor axis's range in its aligned unit (rad, or closure 0..1), from
+#: the shared hand model (checked against the URDF in seed_rh8d_description)
+AXIS_RANGES = hm.AXIS_RANGES
 
 #: Which glove channel drives which model axis.
 #:

@@ -75,3 +75,9 @@ src/seed_hand_driver/scripts/aruco_wrist_pose.py
 src/seed_hand_driver/scripts/glove_ros2_node.py
 
 *.etli
+
+# =========================
+# Isaac Lab extension (isaaclab/): training runs and generated build outputs
+# =========================
+isaaclab/**/logs/
+isaaclab/**/outputs/
